@@ -1,0 +1,38 @@
+# Optional local companion for automated LinkedIn + Gmail outreach sequences via moaljumaa/linki.
+# Run ONLY on the local workstation (Docker Desktop), NOT on the 4 GB Coolify laptop.
+# Usage:
+#   1. Ensure LINKI_AUTH_PASSWORD and LINKI_NEXTAUTH_SECRET are set in .env
+#   2. docker compose -f docker-compose.linki.yml up -d
+#   3. Open http://127.0.0.1:3456, authenticate LinkedIn, and import CSV from
+#      http://192.168.1.10:8085/api/export/linki.csv
+
+services:
+  linki:
+    image: moaljumaa/linki:latest
+    container_name: ascend-linki
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LINKI_PORT:-3456}:3000"
+    volumes:
+      - ./tracker/linki_data:/data
+      - ./services/linki/anti_ban_preload.cjs:/app/anti_ban_preload.cjs:ro
+    environment:
+      - NODE_ENV=production
+      - LINKI_DB_PATH=/data/linki.db
+      - NEXTAUTH_URL=http://127.0.0.1:${LINKI_PORT:-3456}
+      - NEXTAUTH_SECRET=${LINKI_NEXTAUTH_SECRET:-change-me-linki-secret-min-32-chars}
+      - AUTH_PASSWORD=${LINKI_AUTH_PASSWORD:-change-me-linki-password}
+      - HEADLESS=true
+      - NODE_OPTIONS=--require /app/anti_ban_preload.cjs
+      - LINKI_TIMEZONE=${LINKI_TIMEZONE:-Asia/Kolkata}
+      - LINKI_LOCALE=${LINKI_LOCALE:-en-IN}
+      - LINKI_COOLDOWN_MIN_MS=${LINKI_COOLDOWN_MIN_MS:-28000}
+      - LINKI_COOLDOWN_MAX_MS=${LINKI_COOLDOWN_MAX_MS:-75000}
+      - LINKI_CLICK_JITTER_MIN_MS=${LINKI_CLICK_JITTER_MIN_MS:-450}
+      - LINKI_CLICK_JITTER_MAX_MS=${LINKI_CLICK_JITTER_MAX_MS:-1400}
+      - LINKI_HUMAN_SCROLL=${LINKI_HUMAN_SCROLL:-true}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1200M
