@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+!.env.example
+.e2e
+tracker
+**/__pycache__
+**/*.pyc
+**/.pytest_cache

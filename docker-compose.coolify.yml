@@ -1,0 +1,33 @@
+services:
+  ascend-command-center:
+    build:
+      context: .
+      dockerfile: Dockerfile.coolify
+    image: ascend-command-center:latest
+    container_name: ascend-command-center
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    volumes:
+      - ./tracker:/app/data
+      - ./resume:/app/resume
+      - ./job_descriptions:/app/jobs
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - OPENAI_COMPAT_BASE_URL=${OPENAI_COMPAT_BASE_URL:-}
+      - OPENAI_COMPAT_API_KEY=${OPENAI_COMPAT_API_KEY:-}
+      - OPENAI_COMPAT_MODEL=${OPENAI_COMPAT_MODEL:-}
+      - MIN_BASE_SALARY=${MIN_BASE_SALARY:-100000}
+      - TARGET_MAX_SALARY=${TARGET_MAX_SALARY:-350000}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-}
+      - DAILY_OUTREACH_LIMIT=${DAILY_OUTREACH_LIMIT:-15}
+      - DIGEST_TO_EMAIL=${DIGEST_TO_EMAIL:-}
+      - AUTO_SELF_DIGEST=${AUTO_SELF_DIGEST:-false}
+      - TRACKING_BASE_URL=${TRACKING_BASE_URL:-http://192.168.1.10:8085}
+    mem_limit: 320m

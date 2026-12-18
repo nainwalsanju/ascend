@@ -18,6 +18,7 @@ docs/
 
 # Local Application Reports & Telemetry Logs
 tracker/reports/
+tracker/linki_data/
 *.db
 *.db-shm
 *.db-wal
@@ -34,6 +35,9 @@ env/
 venv/
 .venv/
 
+# End-to-end test sandbox (isolated resume, jobs, tracker)
+.e2e/
+
 # Testing & Lint caches
 .pytest_cache/
 .coverage
@@ -48,3 +52,15 @@ desktop.ini
 *.swo
 .idea/
 .vscode/
+
+# Local act CI secrets & envs
+.secrets
+.secrets.*
+.env.ci
+
+
+# Local runtime tracker artifacts and Revyl session state
+*.db-journal
+.revyl/
+tracker/discovered_jobs.json
+tracker/evidence/

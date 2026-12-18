@@ -16,6 +16,36 @@
 
 ---
 
+## Autopilot: find, apply, track (Action Center)
+
+```powershell
+docker compose up -d --build      # starts the autopilot only
+start http://127.0.0.1:8085       # Action Center (old dashboard: /classic)
+```
+
+What runs in the background (one container, `services/autopilot`):
+
+| Step | What happens | Where you come in |
+| :--- | :--- | :--- |
+| Scan | Every 12 h: Greenhouse, Ashby, Lever boards from `services/career-ops/config.yaml` | Add boards to the config |
+| Screen | Keeps India roles and remote roles without a country lock; skips intern/principal/manager and off-track titles; a free LLM scores fit 1-5 against your resume | Raise/lower the minimum fit score |
+| Prepare | Pulls each form's questions (Greenhouse API, Ashby GraphQL, Lever page) and answers them: your profile → your saved answers → free LLM (non-personal questions only) | **Questions only you can answer** appear once and are reused everywhere |
+| Send | Review mode (default): you approve each one. Auto mode: sends READY jobs up to the daily limit. Headed Chromium fills the form, uploads your CV, reads Greenhouse's emailed security code from Gmail, screenshots before and after | **Ready to send**, **Finish by hand** (captcha or unclear result) |
+| Track | Reads Gmail over IMAP (read-only, job-search mail only): rejections, interview invites, assessments, recruiter replies update the pipeline | **Replies waiting for you**, with a "Draft a reply" button |
+
+Rules that keep it honest: work authorization, sponsorship, salary, notice period and EEO answers come only from your saved profile, never from the LLM; the submit button is clicked once per attempt and an unclear result is never retried automatically; Pause stops everything.
+
+Tests: `docker compose run --rm --no-deps --entrypoint python autopilot -m pytest -q /app/autopilot/tests`
+
+---
+
+## 🌐 Live Self-Hosted LAN Endpoints (Coolify `LAPTOP-FJM3TEGH`)
+
+- **Command Center & Telemetry:** `http://192.168.1.10:8085` (local fallback `http://127.0.0.1:8085`)
+- **Linki LinkedIn & Email Sequencer:** `http://192.168.1.10:3456` (with randomized Playwright anti-ban preload & Asia/Kolkata locale)
+
+---
+
 ## 🚀 60-Second Plug & Play Quickstart
 
 Anyone can clone and run this entire career system instantly — **zero host dependencies, no manual setup, and 100% free-tier offline-compatible**:
@@ -44,6 +74,16 @@ chmod +x run_pipeline.sh && ./run_pipeline.sh
 ```bash
 docker compose up
 ```
+
+### Option D: Full End-to-End Test (Isolated)
+```powershell
+# Windows PowerShell
+.\run_e2e.ps1
+
+# Reuse existing images
+.\run_e2e.ps1 -SkipBuild
+```
+*Runs all four services against an isolated `.e2e/` sandbox: renders the resume, audits ATS fit, scrapes live boards, drafts outreach with delivery hard-disabled, then boots the dashboard and verifies `/health`, `/api/stats`, `/api/jobs`, and open-tracking telemetry. The real tracker DB and outreach history are never touched.*
 
 ---
 
@@ -212,3 +252,10 @@ This ecosystem draws inspiration and architectural patterns from top open-source
 - All sensitive variables, API keys, and email passwords reside strictly in `.env` (gitignored).
 - Zero paid API dependencies.
 - Tracking telemetry runs strictly on local port `8085` or your self-hosted proxy.
+
+---
+
+## 🔗 Optional Outbound Channels & Integrations
+
+- **Gmail SMTP & Resend API:** Configure `SMTP_USER` + `SMTP_PASS` (Gmail App Password) or `RESEND_API_KEY` + `RESEND_FROM_EMAIL`. Outreach enforces a strict verified-contact check (blocks guessed `engineering-recruiting@...` addresses) and a `15/day` cap (`DAILY_OUTREACH_LIMIT`).
+- **Automated LinkedIn + Email Sequences (`moaljumaa/linki`):** Export shuffled, company-spread verified leads via `GET /api/export/linki.csv` (`?include_unverified=1` for dry preview) from the Command Center and run the optional companion `docker compose -f docker-compose.linki.yml up -d` (includes `services/linki/anti_ban_preload.cjs` for randomized `28–75s` inter-lead cooldowns, human scrolling, click jitter, and `Asia/Kolkata` timezone alignment). Note: Apollo.io's Free plan throttles programmatic API keys (`403 API_INACCESSIBLE` on `/v1/people/match`), so manual Apollo CSV export (`POST /api/contacts/import`) is recommended unless on a paid Apollo plan.

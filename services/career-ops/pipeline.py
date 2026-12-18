@@ -37,7 +37,30 @@ def main():
             evaluated_items.append((j, evaluation))
             if score >= 4.0:
                 top_tier_count += 1
-                
+
+    # Liveness gate (santifer/career-ops v1.41.0 --liveness-gate): verify top 25 prioritized links are still open
+    from concurrent.futures import ThreadPoolExecutor
+
+    evaluated_items.sort(key=lambda pair: (pair[1]["final_score"], pair[0].get("salary_max") or 0), reverse=True)
+    liveness_targets = [
+        pair for pair in evaluated_items
+        if (pair[1]["final_score"] >= 4.5 or pair[0].get("source") == "Agent-Reach / Exa")
+    ][:25]
+    dead_urls = set()
+    if liveness_targets:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futs = {pool.submit(aggregator.check_url_liveness, p[0].get("url", "")): p[0].get("url", "") for p in liveness_targets}
+            for fut, url in futs.items():
+                try:
+                    if not fut.result():
+                        dead_urls.add(url)
+                except Exception:
+                    pass
+    if dead_urls:
+        print(f"[Liveness Gate] Filtered {len(dead_urls)} closed/expired top postings.")
+        evaluated_items = [p for p in evaluated_items if p[0].get("url", "") not in dead_urls]
+        top_tier_count = sum(1 for _, ev in evaluated_items if ev["final_score"] >= 4.0)
+
     tracker.save_all_evaluated(evaluated_items)
     saved_count = len(evaluated_items)
                 

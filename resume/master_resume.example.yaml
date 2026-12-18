@@ -1,9 +1,9 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/rendercv/rendercv/refs/tags/v2.3/schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/rendercv/rendercv/refs/tags/v2.8/schema.json
 cv:
   name: Candidate Name
   location: San Francisco, CA (Open to Remote / Relocation)
   email: candidate@example.com
-  phone: +1-555-0199
+  phone: "+1-415-555-0199"
   website: https://portfolio.example.com
   social_networks:
     - network: LinkedIn
@@ -83,4 +83,22 @@ cv:
         end_date: 2021-05
         highlights:
           - Graduated with First Class Distinction.
-          - Coursework: Distributed Systems, Operating Systems, Algorithms, Database Management Systems.
+          - 'Coursework: Distributed Systems, Operating Systems, Algorithms, Database Management Systems.'
+
+design:
+  theme: sb2nov
+  page:
+    size: us-letter
+    top_margin: 1.2cm
+    bottom_margin: 1.2cm
+    left_margin: 1.2cm
+    right_margin: 1.2cm
+    show_footer: false
+    show_top_note: false
+  header:
+    connections:
+      phone_number_format: international
+locale:
+  language: english
+settings:
+  current_date: today

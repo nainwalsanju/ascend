@@ -1,0 +1,35 @@
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    fastapi>=0.110.0 \
+    uvicorn>=0.28.0 \
+    requests>=2.31.0 \
+    beautifulsoup4>=4.12.3 \
+    pyyaml>=6.0.1 \
+    python-dotenv>=1.0.0 \
+    pypdf>=4.0.0 \
+    pydantic>=2.0.0
+
+COPY services/career-ops /app/career-ops
+COPY services/resume-matcher /app/resume-matcher
+COPY services/outreach-engine /app/outreach-engine
+COPY job_descriptions /app/seed_jobs
+COPY resume /app/seed_resume
+COPY services/coolify_start.sh /app/coolify_start.sh
+
+RUN sed -i 's/\r$//' /app/coolify_start.sh && chmod +x /app/coolify_start.sh
+
+EXPOSE 8085
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD curl -sf http://127.0.0.1:8085/health || exit 1
+
+CMD ["/app/coolify_start.sh"]

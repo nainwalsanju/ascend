@@ -1,5 +1,6 @@
 import os
 import json
+from pathlib import Path
 import requests
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
@@ -132,32 +133,39 @@ Output strictly valid JSON with keys:
 """
         result = call_gemini_json(prompt)
         if not result or not result.get("cold_email_subject"):
-            # Deterministic High-Converting Fallback Template
-            company = job.get('company', 'your team')
-            title = job.get('title', 'Senior Engineer')
-            contact_first = contact.get('name', 'there').split()[0]
+            company = job.get("company", "your team")
+            title = job.get("title", "Senior Engineer")
+            raw_name = (contact.get("name") or "").strip()
+            if not raw_name or raw_name.lower().startswith(("head of", "hiring", "vp ")):
+                greeting = f"Hi {company} Engineering Team"
+                note_target = f"{company} Engineering Team"
+            else:
+                first = raw_name.split()[0]
+                greeting = f"Hi {first}"
+                note_target = first
+
             achievements_text = "\n".join([f"• {a}" for a in self.candidate.get("top_achievements", [])[:2]])
             if not achievements_text:
                 achievements_text = (
-                    "• Led zero-downtime database migrations with automated consistency verification.\n"
-                    "• Architected fault-tolerant event-driven microservices handling 30,000+ QPS."
+                    "• Engineered production backend APIs and AI SDLC/triage-to-PR agents at Flexera (Spot Ocean & Console).\n"
+                    "• Owned 50M+ txn/day Kafka/Saga payment services and a zero-downtime 10B-record Aurora migration at BharatPe."
                 )
             result = {
-                "cold_email_subject": f"{title} @ {company} — Scaling distributed systems & backend infrastructure",
+                "cold_email_subject": f"{title} @ {company} — AI Infra, FinOps & Distributed Systems",
                 "cold_email_body": (
-                    f"Hi {contact_first},\n\n"
-                    f"I've been following {company}'s impressive engineering milestones and noticed you are hiring for a {title}. Given your focus on high-throughput reliability and clean system design, I wanted to reach out directly.\n\n"
-                    f"Over the last 5+ years building and scaling production infrastructure:\n"
+                    f"{greeting},\n\n"
+                    f"I've been following {company}'s engineering work and saw you are hiring for {title}. Given the overlap with my background in production AI agent workflows, cloud/FinOps control planes, and high-throughput backend systems, I wanted to share my profile directly.\n\n"
+                    f"Relevant highlights from my recent work:\n"
                     f"{achievements_text}\n\n"
-                    f"You can explore my architecture deep-dives and live projects at {self.candidate['portfolio']}.\n\n"
-                    f"Would you be open to a brief 10-minute conversation this week to discuss how I can contribute to {company}?\n\n"
+                    f"You can explore my projects and architecture notes at {self.candidate['portfolio']} and https://github.com/nainwalsanju.\n\n"
+                    f"Would you be open to a brief 15-minute conversation this week?\n\n"
                     f"Best regards,\n{self.candidate['name']}\n{self.candidate['email']} | {self.candidate['linkedin']}"
                 ),
                 "linkedin_connection_note": (
-                    f"Hi {contact_first}, I saw {company} is scaling for {title}. I've architected large-scale distributed migrations and high-throughput microservices. Would love to connect!"
+                    f"Hi {note_target}, saw {company} is hiring for {title}. I build Spot Ocean/Console backend infra & SDLC AI agents at Flexera (ex-BharatPe 50M+ txn/day). Would love to connect!"
                 )[:295],
                 "followup_email_body": (
-                    f"Hi {contact_first}, following up on my previous note regarding the {title} role at {company}. I'd love to share brief technical details on scaling high-throughput pipelines if you have 10 minutes this week."
-                )
+                    f"{greeting}, following up on my note regarding the {title} role at {company}. Happy to share brief technical details on our production AI SDLC/triage systems and distributed backend work if helpful."
+                ),
             }
         return result

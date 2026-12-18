@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-ascend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-lint-and-syntax:
+    name: Python Lint and Syntax Validation
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [career-ops, outreach-engine, resume-matcher]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        working-directory: services/${{ matrix.service }}
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install flake8
+
+      - name: Verify Python Syntax
+        working-directory: services/${{ matrix.service }}
+        run: python -m compileall .
+
+      - name: Lint with flake8
+        working-directory: services/${{ matrix.service }}
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics

@@ -49,8 +49,8 @@ if ($LASTEXITCODE -ne 0) {
 
 if ($ServeOnly) {
     Write-Host "[Telemetry] Starting background telemetry server on port 8085..." -ForegroundColor Green
-    docker compose up -d outreach-engine
-    Write-Host "[Success] Telemetry server is live at http://localhost:8085/api/stats" -ForegroundColor Green
+    docker compose up -d --build autopilot
+    Write-Host "[Success] Action Center is live at http://127.0.0.1:8085" -ForegroundColor Green
     exit 0
 }
 
@@ -103,7 +103,7 @@ if ($LASTEXITCODE -ne 0) {
 
 # 6. Phase 5: Start / Refresh Background Telemetry Daemon
 Write-Host "`n>>> [Phase 5] Ensuring Telemetry Tracking Server is Running (Port 8085)..." -ForegroundColor Yellow
-docker compose up -d outreach-engine
+docker compose up -d --build autopilot
 Write-Host "[Success] Telemetry tracking daemon is active." -ForegroundColor Green
 
 # 7. Summary Dashboard
