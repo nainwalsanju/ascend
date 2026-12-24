@@ -119,7 +119,7 @@ export function CompanyView({ space }: { space: HireSpace }) {
         <p className="mt-2 text-lg">{open} of {plan.jobs} open {plan.jobs === 1 ? "job" : "jobs"}, and {invitesUsed} of {plan.invites} invitations in the last 30 days.</p>
         {!prices ? <p className="mt-1 max-w-[60ch] text-stone">Hiring here is free while Ascend is new. Nothing starts to cost money without you choosing it.</p> : (
           <>
-            <p className="mt-1 text-stone">{plan.name}{plan.price > 0 && company.plan_until ? `, until ${new Date(company.plan_until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}` : ""}. You pay for 30 days at a time and nothing renews by itself.</p>
+            <p className="mt-1 text-stone">{plan.name}{plan.price > 0 && company.plan_until ? `, until ${new Date(company.plan_until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}` : ""}. You pay for 30 days at a time and nothing renews by itself.</p>
             <ul className="mt-5 divide-y divide-line border-y border-line">
               {(Object.entries(PLANS) as [PlanId, (typeof PLANS)[PlanId]][]).filter(([key]) => key !== "free").map(([key, p]) => (
                 <li key={key} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">

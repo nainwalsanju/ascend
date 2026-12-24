@@ -35,7 +35,8 @@ export type HireSpace = {
 const FAILED = "That was not saved. Check your connection and try again.";
 const failed = (r: unknown): r is { error: string } => !!r && typeof r === "object" && "error" in r;
 const jobLink = (id: string, rest = "") => `?view=jobs&job=${encodeURIComponent(id)}${rest}`;
-const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+// one fixed time zone, so the server and the browser always write the same day
+const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
 export function Hire({ initial, actions, account, demo = false }: { initial: HireState; actions: HireActions; account?: React.ReactNode; demo?: boolean }) {
   const params = useSearchParams();

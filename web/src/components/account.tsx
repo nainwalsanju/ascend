@@ -46,9 +46,9 @@ export function Account({ email, owner, review }: { email: string; owner: Owner 
           <p className="mt-1 text-lg">{owner.companies} approved {owner.companies === 1 ? "company" : "companies"} with {owner.open_jobs} open {owner.open_jobs === 1 ? "job" : "jobs"}, {owner.sent} applications sent through Ascend, {owner.hired} hired.</p>
           <div className="mt-4 overflow-x-auto" role="region" aria-label="Job scans" tabIndex={0}>
             <table className="w-full text-left tabular-nums [&_td]:border-t [&_td]:border-line [&_td]:py-2.5 [&_td]:pr-5 [&_th]:pr-5 [&_th]:pb-2 [&_th]:font-medium [&_th]:text-stone">
-              <thead><tr><th>Job scan</th><th>Companies</th><th>Jobs</th><th>New</th><th>Closed</th><th>Could not read</th></tr></thead>
+              <thead><tr><th>Job scan, India time</th><th>Companies</th><th>Jobs</th><th>New</th><th>Closed</th><th>Could not read</th></tr></thead>
               <tbody>{owner.scans.map((s) => (
-                <tr key={s.id}><td className="whitespace-nowrap">{new Date(s.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+                <tr key={s.id}><td className="whitespace-nowrap">{new Date(s.started_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</td>
                   {s.finished_at ? <><td>{s.boards_ok}</td><td>{s.jobs_seen}</td><td>{s.jobs_new}</td><td>{s.jobs_closed}</td><td>{s.boards_failed.join(", ") || "None"}</td></> : <td colSpan={5}>Not finished</td>}</tr>
               ))}</tbody>
             </table>
