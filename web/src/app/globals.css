@@ -56,7 +56,7 @@
 }
 
 @layer base {
-  html { scroll-padding-top: 5rem; }
+  html { scroll-padding: 5rem 0 6rem; } /* keeps what you are using clear of the bars at the top and, on phones, the bottom */
   body { background: var(--paper); color: var(--ink); font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.12; letter-spacing: -0.012em; text-wrap: balance; }
   p { text-wrap: pretty; }

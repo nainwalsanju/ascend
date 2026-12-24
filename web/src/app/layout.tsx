@@ -5,11 +5,11 @@ import "./globals.css";
 const text = Barlow({ variable: "--font-barlow", subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
 const head = Barlow_Semi_Condensed({ variable: "--font-barlow-semi", subsets: ["latin"], weight: ["600"], display: "swap" });
 
-const description = "Ascend reads company job boards every day, shows the software jobs you can take from where you live, and gets your answers ready for each application form.";
+const description = "Open jobs in every kind of work that you can take from where you live, matched to your resume. Companies post jobs and find people who fit.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ascendjobs.vercel.app"),
-  title: { default: "Ascend: software jobs that fit you", template: "%s | Ascend" },
+  title: { default: "Ascend: jobs you can really take", template: "%s | Ascend" },
   description,
   openGraph: { title: "Ascend", description, type: "website", siteName: "Ascend" },
 };

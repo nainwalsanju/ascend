@@ -30,7 +30,7 @@ describe("where a job is", () => {
 });
 
 describe("what a job is", () => {
-  it("keeps software jobs only", () => {
+  it("tells software jobs from other engineering and selling", () => {
     expect(isSoftwareJob("Senior Backend Engineer")).toBe(true);
     expect(isSoftwareJob("Account Executive, Developer Tools")).toBe(false);
     expect(isSoftwareJob("Mechanical Engineer")).toBe(false);
@@ -40,8 +40,33 @@ describe("what a job is", () => {
     expect(readLevel("Staff Engineer")).toBe("staff");
     expect(readLevel("Software Engineer Intern")).toBe("intern");
     expect(readRoles("Full Stack Engineer, AI Agents")).toEqual(["fullstack", "ai"]);
-    expect(readRoles("Software Engineer, Growth")).toEqual(["other"]);
+    expect(readRoles("Software Engineer, Growth")).toEqual(["software"]);
+    expect(readLevel("Staff Nurse")).toBe("mid");
+    expect(readLevel("Assistant Manager_Logistics")).toBe("manager");
   });
+  it.each([
+    ["Account Executive, Healthcare", "sales"],
+    ["Accountant", "finance"],
+    ["Guest Service Associate - Housekeeping", "hospitality"],
+    ["Commis 1", "hospitality"],
+    ["Staff Nurse", "health"],
+    ["Spa Therapist", "hospitality"],
+    ["Delivery Driver", "logistics"],
+    ["Machine Learning Engineer, Driver Refinement", "ai"],
+    ["Primary School Teacher", "teaching"],
+    ["Electrician", "trades"],
+    ["IN_RBAI_Senior Engineer/Mechanical Maintenance Engineer", "engineering"],
+    ["Technical Recruiter", "hr"],
+    ["Senior Corporate Counsel", "legal"],
+    ["Product Designer", "design"],
+    ["Senior Product Marketing Manager", "marketing"],
+    ["Senior Product Manager", "product"],
+    ["Customer Success Manager", "support"],
+    ["Solutions Architect", "it"],
+    ["Research Scientist - Microbiology", "science"],
+    ["Executive Assistant", "operations"],
+    ["カスタマー", "other"],
+  ])("%s is %s", (title, role) => expect(readRoles(title)).toEqual([role]));
   it("reads yearly pay and ignores other amounts", () => {
     expect(readPay("The base salary range is $150,000 - $210,000 per year")).toEqual({ min: 150000, max: 210000, currency: "USD" });
     expect(readPay("Pay: $120k – $160k")).toEqual({ min: 120000, max: 160000, currency: "USD" });
@@ -58,6 +83,11 @@ describe("skills", () => {
     expect(findSkills("Go to our careers page and go further")).toEqual([]);
     expect(findSkills("Go, Python")).toEqual(["Python", "Go"]);
     expect(findSkills("Internship, Spring 2027")).toEqual([]);
+  });
+  it("knows skills outside software", () => {
+    expect(findSkills("Tally, GST filing and advanced Excel")).toEqual(["Excel", "Tally", "GST"]);
+    expect(findSkills("You excel at sap collecting")).toEqual([]);
+    expect(findSkills("Housekeeping and food safety")).toEqual(["Housekeeping", "Food safety"]);
   });
   it("only accepts skills it knows", () => {
     expect(cleanSkills(["python", "PYTHON", "<b>x</b>"])).toEqual(["Python"]);

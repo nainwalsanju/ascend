@@ -1,5 +1,5 @@
 import companies from "./companies.json";
-import { checkPay, isSoftwareJob, readLevel, readPay, readPlace, readRoles, type Pay } from "./classify";
+import { checkPay, readLevel, readPay, readPlace, readRoles, type Pay } from "./classify";
 import { findSkills } from "./skills";
 
 export type Company = { ats: string; board: string; name: string; domain: string };
@@ -38,14 +38,18 @@ export function toText(html: string): string {
     .trim();
 }
 
-type Raw = { id: string; title: string; location: string; url: string; applyUrl: string; text: string; remote?: boolean; pay?: Pay | null; postedAt?: string | null };
+export type Raw = {
+  id: string; title: string; location: string; url: string; applyUrl: string; text: string; remote?: boolean; pay?: Pay | null; postedAt?: string | null;
+  /** Set when the list leaves out the text: where the rest of this one job is. */
+  more?: string;
+};
 
 export function toJob(c: Company, r: Raw): ScannedJob {
   const place = readPlace(r.location, r.remote, r.text);
   const pay = (r.pay && checkPay(r.pay, place.countries)) ?? readPay(r.text);
   return {
-    id: `${c.ats}:${c.board}:${r.id}`, ats: c.ats, board: c.board, ats_job_id: r.id, company: c.name, domain: c.domain,
-    title: r.title.trim(), location: r.location.trim(), url: r.url, apply_url: r.applyUrl, description: r.text.slice(0, 9000),
+    id: jobId(c, r), ats: c.ats, board: c.board, ats_job_id: r.id, company: c.name, domain: c.domain,
+    title: r.title.replace(/_/g, " ").replace(/\s+/g, " ").trim(), location: r.location.trim(), url: r.url, apply_url: r.applyUrl, description: r.text.slice(0, 9000),
     pay_min: pay ? Math.round(pay.min) : null, pay_max: pay ? Math.round(pay.max) : null, pay_currency: pay?.currency ?? null,
     ...place, roles: readRoles(r.title), level: readLevel(r.title), skills: findSkills(`${r.title}\n${r.text}`),
     posted_at: r.postedAt ?? null,
@@ -53,7 +57,14 @@ export function toJob(c: Company, r: Raw): ScannedJob {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- these are the job boards' own JSON shapes */
-const READERS: Record<string, { url: (board: string) => string; read: (data: any, c: Company) => Raw[] }> = {
+/** Employers type the city by hand: "bangalore", "Bengaluru, KA, India". */
+const indianCity = (city = "") => {
+  const name = city.split(",")[0].trim();
+  return name && !/^india$/i.test(name) ? `${name[0].toUpperCase()}${name.slice(1)}, India` : "India";
+};
+
+type Reader = { url: (board: string, from: number) => string; read: (data: any, c: Company) => Raw[]; total?: (data: any) => number; readMore?: (data: any, r: Raw) => Raw };
+const READERS: Record<string, Reader> = {
   greenhouse: {
     url: (b) => `https://boards-api.greenhouse.io/v1/boards/${b}/jobs?content=true`,
     read: (d, c) =>
@@ -86,18 +97,44 @@ const READERS: Record<string, { url: (board: string) => string; read: (data: any
         postedAt: j.createdAt ? new Date(j.createdAt).toISOString() : null,
       })),
   },
+  // Used for large employers with a hundred countries each, so only their jobs in India are read.
+  smartrecruiters: {
+    url: (b, from) => `https://api.smartrecruiters.com/v1/companies/${b}/postings?country=in&limit=100&offset=${from}`,
+    total: (d) => d.totalFound,
+    read: (d, c) =>
+      d.content.map((j: any) => ({
+        id: String(j.id), title: j.name ?? "", location: indianCity(j.location?.city), remote: j.location?.remote === true,
+        url: `https://jobs.smartrecruiters.com/${c.board}/${j.id}`, applyUrl: `https://jobs.smartrecruiters.com/${c.board}/${j.id}?oga=true`,
+        text: "", postedAt: j.releasedDate ?? null, more: `https://api.smartrecruiters.com/v1/companies/${c.board}/postings/${j.id}`,
+      })),
+    readMore: (d, r) => {
+      const part = d.jobAd?.sections ?? {};
+      const text = [part.jobDescription, part.qualifications, part.additionalInformation, part.companyDescription].filter((p) => p?.text).map((p) => `${p.title}\n${toText(p.text)}`).join("\n\n");
+      return { ...r, text, url: d.postingUrl ?? r.url, applyUrl: d.applyUrl ?? r.applyUrl };
+    },
+  },
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** All open software jobs at one company. Throws when the board cannot be read, so its jobs are never marked closed by mistake. */
-export async function readBoard(c: Company): Promise<ScannedJob[]> {
-  const reader = READERS[c.ats];
-  const res = await fetch(reader.url(c.board), { signal: AbortSignal.timeout(45_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`${c.ats}:${c.board} answered ${res.status}`);
-  const seen = new Set<string>();
-  return reader
-    .read(await res.json(), c)
-    .filter((r) => isSoftwareJob(r.title) && /^https:\/\//.test(r.url ?? "") && /^https:\/\//.test(r.applyUrl ?? ""))
-    .map((r) => toJob(c, r))
-    .filter((j) => !seen.has(j.id) && !!seen.add(j.id));
+async function get(url: string) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(45_000), cache: "no-store" });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  return res.json();
 }
+
+/** Every open job at one company. Throws when the board cannot be read, so its jobs are never marked closed by mistake. */
+export async function readBoard(c: Company): Promise<Raw[]> {
+  const reader = READERS[c.ats];
+  const all: Raw[] = [];
+  for (let from = 0, total = 1; from < total; from += 100) {
+    const data = await get(reader.url(c.board, from));
+    all.push(...reader.read(data, c));
+    total = reader.total?.(data) ?? 0;
+  }
+  const seen = new Set<string>();
+  return all.filter((r) => r.title && /^https:\/\//.test(r.url ?? "") && /^https:\/\//.test(r.applyUrl ?? "") && !seen.has(r.id) && !!seen.add(r.id));
+}
+
+/** The whole of one job, for boards whose list leaves out the text. */
+export const readWhole = async (c: Company, r: Raw): Promise<Raw> => (r.more ? READERS[c.ats].readMore!(await get(r.more), r) : r);
+export const jobId = (c: Company, r: Raw) => `${c.ats}:${c.board}:${r.id}`;

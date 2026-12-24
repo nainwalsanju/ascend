@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import * as actions from "@/app/app/actions";
 import type { Me } from "./api";
-import { ResumeBox, SearchBox, SkillsBox } from "./profile";
+import { Findable, ResumeBox, SearchBox, SkillsBox } from "./profile";
 import { Mark } from "./ui";
 
 /** First visit: three steps, in order, then the job list. */
@@ -33,7 +33,8 @@ export function Start({ me: initial }: { me: Me }) {
         </Step>
         <Step n={3} title="What you want"><SearchBox me={me} onChange={(search) => setMe({ ...me, search })} /></Step>
       </ol>
-      <div className="mt-12 border-t border-line pt-6">
+      <div className="mt-12 border-t border-line pt-6"><Findable ws={{ me, setMe, attempt, actions }} /></div>
+      <div className="mt-6 pt-2">
         <button className="btn btn-main" disabled={!ready || busy} onClick={async () => { setBusy(true); if (await attempt(() => actions.saveSearch(me.search))) router.refresh(); else setBusy(false); }}>{busy ? "Finding your jobs…" : "Show my jobs"}</button>
         {!ready && <p className="mt-3 text-stone">Add at least one skill and one country to go on.</p>}
         <p role="status" className="mt-3">{message}</p>

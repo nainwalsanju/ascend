@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { STAGES, type Application, type Stage } from "@/lib/types";
 import type { Workspace } from "./api";
+import { THEIR_STAGES } from "@/lib/hire-types";
+import { Invitations } from "./invitations";
 import { StageSelect } from "./jobs";
 import { ago, CompanyLogo, Empty } from "./ui";
 
@@ -17,6 +19,7 @@ export function Applications({ ws }: { ws: Workspace }) {
   return (
     <div className="max-w-4xl px-4 pt-5 pb-16 sm:px-6 lg:px-10">
       <h1 className="text-3xl">Your applications</h1>
+      <Invitations ws={ws} />
       {list.length === 0 ? (
         <Empty title="Nothing here yet">
           <p>Save a job, or mark one as sent, and it shows up here so you can follow it to an answer.</p>
@@ -53,8 +56,10 @@ function Item({ a, ws }: { a: Application; ws: Workspace }) {
           <p className="text-stone">
             {a.company}{a.applied_at ? `, sent ${ago(a.applied_at).toLowerCase()}` : ""}{!a.job_open && a.stage !== "closed" ? ". The post has been taken down." : ""}
           </p>
+          {a.their_stage && <p className={a.their_stage === "no" || a.their_stage === "new" ? "text-stone" : "font-medium text-meadow"}>{a.their_stage === "new" ? `${a.company} has not answered yet.` : `${a.company}: ${THEIR_STAGES[a.their_stage]}${a.their_date ? `, ${ago(a.their_date).toLowerCase()}` : ""}`}</p>}
         </div>
         <div className="flex items-center gap-2">
+          {a.their_stage && <button className="btn btn-quiet" onClick={() => ws.takeBack(a.job_id)}>Take back</button>}
           <StageSelect value={a.stage} label={`Stage for ${a.title} at ${a.company}`} onChange={(s) => ws.move(job, s, `Moved to ${STAGES[s]}.`)} />
           <button className="btn btn-icon" aria-expanded={open} aria-label={`Note for ${a.title}`} title={a.note ? "Your note" : "Add a note"} onClick={() => setOpen(!open)}><NotebookPen className={`size-5 ${a.note ? "text-lake" : ""}`} /></button>
           {a.url && <a className="btn btn-icon" href={a.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the post at ${a.company}`} title="Open the post"><ExternalLink className="size-5" /></a>}

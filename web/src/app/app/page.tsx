@@ -5,6 +5,8 @@ import { Account } from "@/components/account";
 import { Start } from "@/components/start";
 import { Workspace } from "@/components/workspace";
 import { requireUser } from "@/lib/auth";
+import { invitations } from "@/lib/apply";
+import { reviewQueue } from "@/lib/hire";
 import { findJobs } from "@/lib/match";
 import * as person from "@/lib/person";
 import * as actions from "./actions";
@@ -18,16 +20,16 @@ async function Home() {
   const invite = (await cookies()).get("ascend_invite")?.value;
   if (invite) await person.claimInvite(user.id, invite);
 
-  const { facts, search, skills, resume_name, is_owner, ready_at } = await person.getPerson(user.id);
-  const me = { facts, search, skills, resume_name };
+  const { facts, search, skills, resume_name, open_to_work, is_owner, ready_at } = await person.getPerson(user.id);
+  const me = { facts, search, skills, resume_name, open_to_work };
   if (!ready_at) return <Start me={me.facts.email ? me : { ...me, facts: { ...facts, email: user.email } }} />;
 
   const stages = await person.applicationStages(user.id);
   const hide = Object.entries(stages).filter(([, s]) => s !== "saved").map(([id]) => id);
-  const [found, applications, saved, owner] = await Promise.all([
-    findJobs(search, skills, { hide }), person.listApplications(user.id), person.savedAnswers(user.id), is_owner ? person.ownerNumbers() : null,
+  const [found, applications, saved, asking, owner, review] = await Promise.all([
+    findJobs(search, skills, { hide }), person.listApplications(user.id), person.savedAnswers(user.id), invitations(user.id), is_owner ? person.ownerNumbers() : null, is_owner ? reviewQueue() : null,
   ]);
-  return <Workspace me={me} found={found} stages={stages} applications={applications} saved={saved} actions={actions} account={<Account email={user.email} owner={owner} />} />;
+  return <Workspace me={me} found={found} stages={stages} applications={applications} saved={saved} invitations={asking} actions={actions} account={<Account email={user.email} owner={owner} review={review} />} />;
 }
 
 export default function Page() {

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Demo", description: "Look around Asc
 async function Load() {
   await connection();
   const found = await findJobs(DEMO_SEARCH, DEMO_SKILLS);
-  return <Demo me={{ facts: DEMO_FACTS, search: DEMO_SEARCH, skills: DEMO_SKILLS, resume_name: DEMO_RESUME }} found={found} applications={sampleApplications(found.jobs)} />;
+  return <Demo me={{ facts: DEMO_FACTS, search: DEMO_SEARCH, skills: DEMO_SKILLS, resume_name: DEMO_RESUME, open_to_work: true }} found={found} applications={sampleApplications(found.jobs)} />;
 }
 
 export default function DemoPage() {

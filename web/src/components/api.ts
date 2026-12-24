@@ -1,7 +1,9 @@
+import type { Preview } from "@/lib/apply";
+import type { Invitation } from "@/lib/hire-types";
 import type { Application, Facts, JobDetail, JobRow, Question, Search, Stage } from "@/lib/types";
 
 export type SavedAnswer = { qkey: string; question: string; answer: string };
-export type Me = { facts: Facts; search: Search; skills: string[]; resume_name: string | null };
+export type Me = { facts: Facts; search: Search; skills: string[]; resume_name: string | null; open_to_work: boolean };
 export type FormAnswers = { open: boolean; complete: boolean; questions: Question[] };
 export type Found = { jobs: JobRow[]; total: number };
 
@@ -16,6 +18,13 @@ export type Actions = {
   saveAnswer(jobId: string, question: string, answer: string): Promise<string>;
   forgetAnswer(qkey: string): Promise<void>;
   uploadResume(form: FormData): Promise<{ error: string } | { person: Me }>;
+  /** For jobs posted on Ascend. */
+  previewApplication(jobId: string): Promise<Preview | null>;
+  sendApplication(jobId: string, answers: Record<string, string>, message: string): Promise<{ error?: string }>;
+  withdraw(jobId: string): Promise<void>;
+  sayNo(jobId: string): Promise<void>;
+  setOpenToWork(open: boolean): Promise<void>;
+  reportJob(jobId: string, reason: string): Promise<{ error?: string }>;
 };
 
 export type Workspace = {
@@ -27,6 +36,12 @@ export type Workspace = {
   /** Moves a job, updates the screen at once, and puts it back if saving fails. */
   move(job: Pick<JobRow, "id" | "company" | "domain" | "title"> & { url?: string }, stage: Stage | "hidden" | null, message?: string): Promise<void>;
   setNote(jobId: string, note: string): Promise<void>;
+  invitations: Invitation[];
+  setInvitations(list: Invitation[]): void;
+  /** Shows a job as sent after Ascend has sent it. */
+  sent(job: Pick<JobRow, "id" | "company" | "domain" | "title"> & { url?: string }): void;
+  /** Takes back an application that was sent through Ascend. */
+  takeBack(jobId: string): Promise<void>;
   saved: SavedAnswer[];
   setSaved(saved: SavedAnswer[]): void;
   actions: Actions;

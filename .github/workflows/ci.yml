@@ -77,7 +77,7 @@ jobs:
         working-directory: web
     env:
       DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
-      NEON_AUTH_BASE_URL: https://auth.invalid/neondb/auth
+      NEON_AUTH_BASE_URL: http://localhost:3011 # e2e/sign-in-stand-in.mjs
       NEON_AUTH_COOKIE_SECRET: only-used-in-ci-only-used-in-ci-1234
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +107,7 @@ jobs:
       - name: Browser tests
         run: |
           npx playwright install --with-deps chromium
+          node e2e/sign-in-stand-in.mjs &
           npm start -- -p 3010 &
           curl --retry 30 --retry-delay 1 --retry-connrefused -s -o /dev/null http://localhost:3010
-          npm run test:e2e
+          STAND_IN_DATABASE_URL="$DATABASE_URL" npm run test:e2e

@@ -10,18 +10,19 @@ export function Mark({ className = "size-8" }: { className?: string }) {
   );
 }
 
-// these three have no usable icon on their own site, so they show their first letter
-const NO_ICON = new Set(["glance.com", "weaviate.io", "zeta.tech"]);
+// these have no usable icon on their own site, so they show their first letter; example.com is the demo's company
+const NO_ICON = new Set(["abbvie.com", "example.com", "glance.com", "weaviate.io", "zeta.tech"]);
 
-/** The company's own icon, on white in both themes because many are drawn for a white page. */
+/** The company's own icon, on white in both themes because many are drawn for a white page. Companies that post here keep theirs in the database. */
 export function CompanyLogo({ domain, name, size = 44 }: { domain: string; name: string; size?: number }) {
+  const own = domain.startsWith("ascend:");
   return (
     <span className="grid shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-white" style={{ width: size, height: size }}>
       {NO_ICON.has(domain) ? (
         <span className="font-head text-lg font-semibold text-[#10262f]" aria-hidden>{name[0]}</span>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- small local files that need no resizing
-        <img src={`/logos/${domain}.png`} alt="" width={size - 14} height={size - 14} loading="lazy" className="object-contain" style={{ width: size - 14, height: size - 14 }} />
+        <img src={own ? `/api/logo/${domain.slice(7)}` : `/logos/${domain}.png`} alt="" width={size - 14} height={size - 14} loading="lazy" className="object-contain" style={{ width: size - 14, height: size - 14 }} />
       )}
     </span>
   );
@@ -29,9 +30,14 @@ export function CompanyLogo({ domain, name, size = 44 }: { domain: string; name:
 
 const SYMBOL: Record<string, string> = { USD: "US$", GBP: "£", EUR: "€", INR: "₹", CAD: "CA$", AUD: "A$", SGD: "S$" };
 
-export function pay(job: Pick<JobRow, "pay_min" | "pay_max" | "pay_currency">): string | null {
+/** Amounts are stored per year. Jobs that pay by the month say so. */
+export function pay(job: Pick<JobRow, "pay_min" | "pay_max" | "pay_currency"> & { pay_period?: "month" | "year" }): string | null {
   const { pay_min: min, pay_max: max, pay_currency: currency } = job;
   if (!min || !max || !currency) return null;
+  if (job.pay_period === "month") {
+    const [a, b] = [min, max].map((n) => Math.round(n / 12).toLocaleString(currency === "INR" ? "en-IN" : "en"));
+    return `${SYMBOL[currency] ?? `${currency} `}${a === b ? a : `${a} to ${b}`} a month`;
+  }
   const inr = currency === "INR";
   const short = (n: number) => (inr ? `${+(n / 100_000).toFixed(1)}` : `${Math.round(n / 1000)}k`);
   const range = min === max ? short(min) : `${short(min)} to ${short(max)}`;

@@ -1,5 +1,8 @@
 /** Reads a job's title, location and text into the few facts Ascend filters on. Rules only, no AI. */
 
+/** Raise this after changing a rule here or in skills.ts, so the next scan reads every job again instead of only the changed ones. */
+export const RULES = 2;
+
 export const COUNTRIES: Record<string, { name: string; re: RegExp }> = {
   IN: { name: "India", re: /\b(india|bengaluru|bangalore|gurugram|gurgaon|noida|delhi|hyderabad|pune|mumbai|chennai|kolkata|ahmedabad|jaipur|kochi)\b/i },
   US: { name: "United States", re: /\bu\.s\.|\b(united states|usa|us|alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|honolulu|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|wisconsin|wyoming|east coast|west coast|san francisco|san mateo|palo alto|mountain view|sunnyvale|san jose|santa clara|redwood city|menlo park|bay area|los angeles|san diego|new york|nyc|brooklyn|seattle|bellevue|portland|austin|dallas|houston|boston|chicago|denver|boulder|atlanta|miami|washington|philadelphia|pittsburgh|salt lake city|phoenix|raleigh|minneapolis|detroit|nashville)\b|,\s*(CA|NY|WA|TX|MA|IL|CO|GA|FL|NJ|VA|OR|PA|NC|DC|UT|AZ|MD|MI|MN|OH|TN)\b/i },
@@ -114,31 +117,96 @@ export const ROLES = {
   backend: "Backend",
   frontend: "Frontend",
   fullstack: "Full stack",
-  ai: "AI and machine learning",
-  platform: "Platform and infrastructure",
-  data: "Data",
   mobile: "Mobile",
+  ai: "AI and machine learning",
+  data: "Data and analytics",
+  platform: "Platform and infrastructure",
   security: "Security",
-  customer: "Customer-facing",
-  other: "General software",
+  software: "General software",
+  it: "IT and technical support",
+  product: "Product and projects",
+  design: "Design",
+  marketing: "Marketing and content",
+  sales: "Sales",
+  support: "Customer service",
+  finance: "Finance and accounts",
+  hr: "HR and recruiting",
+  legal: "Legal and risk",
+  operations: "Operations and office",
+  engineering: "Mechanical, electrical and civil",
+  trades: "Factory, repair and skilled trades",
+  logistics: "Delivery, driving and warehouse",
+  hospitality: "Hotels, shops and food",
+  health: "Healthcare",
+  teaching: "Teaching and training",
+  science: "Science and labs",
+  other: "Other work",
 } as const;
 export type Role = keyof typeof ROLES;
 
-const ROLE_RULES: [Role, RegExp][] = [
+export const ROLE_GROUPS: { name: string; roles: Role[] }[] = [
+  { name: "Software and data", roles: ["backend", "frontend", "fullstack", "mobile", "ai", "data", "platform", "security", "software", "it"] },
+  { name: "Business", roles: ["product", "design", "marketing", "sales", "support", "finance", "hr", "legal", "operations"] },
+  { name: "Hands-on, public and care", roles: ["engineering", "trades", "logistics", "hospitality", "health", "teaching", "science", "other"] },
+];
+
+const SOFTWARE_RULES: [Role, RegExp][] = [
   ["fullstack", /full[- ]?stack/i],
   ["ai", /\b(ai|ml|llm|genai|agentic|agents?|machine learning|deep learning|research engineer|applied scientist|computer vision|nlp|inference)\b/i],
   ["platform", /\b(platform|infrastructure|infra|devops|sre|site reliability|cloud|kubernetes|systems|distributed|network|observability|production engineer|release|build|storage|database)\b/i],
   ["data", /\b(data (?:engineer|scientist|platform|warehouse|infrastructure)|analytics engineer|data scien\w+|big data|etl)\b/i],
   ["frontend", /\b(front[- ]?end|ui engineer|web engineer|react)\b/i],
   ["mobile", /\b(mobile|ios|android|react native|flutter)\b/i],
-  ["customer", /\b(forward deployed|customer|technical services|professional services|implementation|field|public sector)\b/i],
+  ["it", /\b(forward deployed|deployed engineer|customer|technical services|professional services|implementation|field|public sector|sap|oracle|salesforce|dynamics|servicenow)\b/i],
   ["security", /\b(security|appsec|cryptograph\w+|identity|iam|detection)\b/i],
-  ["backend", /\b(back[- ]?end|api|server|java|golang|python|payments?|core)\b/i],
+  ["backend", /\b(back[- ]?end|api|server|java|golang|python|\.net|dot net|payments?|core)\b/i],
 ];
 
-export function readRoles(title: string): Role[] {
-  const roles = ROLE_RULES.filter(([, re]) => re.test(title)).map(([role]) => role);
-  return roles.length ? roles : ["other"];
+// Read against the job's own name first ("Account Executive" in "Account Executive, Healthcare"), so a customer's industry is not taken for the job.
+const OTHER_RULES: [Role, RegExp][] = [
+  ["hr", /\brecruit\w*\b/i],
+  ["ai", /\b(machine learning|deep learning|ai research\w*|applied researcher|post-training|pre-training|researcher,? .*(?:alignment|robustness|frontier|llms?|models?))\b/i],
+  ["security", /\b(information security|cyber\w*|threat|soc analyst|infosec|security (?:analyst|manager|research\w*|consultant|operations|specialist|program))\b/i],
+  ["it", /\bIT\b/],
+  ["it", /\b(solutions? (?:engineer\w*|architect\w*|consultant)|sales engineer|pre-?sales|(?:technical|tech|product|it|application|desktop) support|support engineer|technical (?:account manager|consultant|specialist|architect|writer|solutions)|it (?:manager|specialist|administrator|support)|help ?desk|service desk|systems? admin\w*|sap|functional consultant|implementation (?:consultant|specialist|manager)|deployment (?:strategist|lead)|customer engineer|support systems|field cto|information technology)\b/i],
+  ["hospitality", /\b(housekeep\w*|chef|commis?|cook|kitchen|steward\w*|waiter|waitress|guest|front (?:office|desk)|gsa|f ?& ?b|food (?:&|and) beverage|restaurant|outlet|barista|bartender|bar|banquet|butler|pastry|baker\w*|catering|concierge|spa|lifeguard|duty manager|hotel|retail (?:associate|assistant|store|manager|sales|supervisor)|store (?:manager|associate|supervisor|executive|assistant|lead|visual)|shop (?:assistant|manager)|cashier|sales advis[eo]r|visual merchandis\w+|hostess|dining|receptionist|bell ?(?:boy|desk|man)|room (?:attendant|division)s?|laundry|crew member)\b/i],
+  ["health", /\b(nurs(?:e|es|ing)|doctor|physician|surgeon|medical|clinical|clinician|pharmac\w+|\w*therap(?:y|ist)|dental|dentist|patient|radiolog\w+|phlebotom\w+|caregiver|paramedic|optometr\w+|veterinar\w+|midwife|dietitian|hospital (?!ity))/i],
+  ["logistics", /\b(drivers?(?=$| cum| partner| \()|(?:truck|bus|cab|van|taxi|personal|forklift|heavy|delivery) driver|delivery (?:partner|executive|associate|boy)|warehouse\w*|logistics?|courier|fleet|inventory|stores?(?= (?:and|&) receiving| keeper)|storekeeper|dispatch\w*|shipping|freight|picker|packer|forklift|material handl\w+|supply chain|receiving)\b/i],
+  ["engineering", /\b(mechanical|electrical|electronics?|civil|hvac|hardware|rf|optical|asic|silicon|analog|vlsi|fpga|pcb|structural|thermal|hydraulics?|pneumatic|calibration|aerospace|avionics|chemical|manufacturing|industrial|process engineer\w*|quality engineer\w*|site engineer\w*|design engineer\w*|validation engineer|test engineer|field (?:service )?engineer\w*|maintenance engineer\w*|project engineer|datacenter|data center|critical facilit\w+|construction|surveyor)\b/i],
+  ["design", /\b(designers?|design (?:lead|manager|director|systems?|program|intern)|ux|user experience|art director|creative (?:director|lead)|animat(?:or|ion)|illustrator|motion graphics|video (?:editor|producer)|photograph\w+|artist|creative)\b/i],
+  ["trades", /\b(technicians?|operator|welder|electrician|plumber|fitter|machinist|carpenter|maintenance|assembl(?:er|y)|production|factory|plant|mechanic|painter|tailor|mason|labou?rer|fabricat\w+|grower|security (?:guard|officer|supervisor)|gardener|cleaner|janitor|cable|installer)\b/i],
+  ["sales", /\b(sales|account (?:executive|manager|director|development)|business development|[bs]dr|kam|key accounts?)\b/i],
+  ["marketing", /\b(marketing|brand|content|seo|sem|communications?|comms|public relations|pr manager|social media|copywriter|editor|writer|journalist|growth (?:manager|lead|hacker|associate|analyst|marketer)|marketer|events?|community|demand gen\w*|campaigns?|influencer|advertis\w+|developer (?:relations|advocate|evangelist|experience|education)|devrel|creative strategist)\b/i],
+  ["finance", /\b(account(?:ant|ants|ing)|accounts? (?:payable|receivable|assistant|officer)|financ(?:e|ial)|tax\w*|audit\w*|treasury|payroll|billing|credit|controller|controlling|fp&a|underwrit\w*|collections?|actuar\w+|invest(?:ment|ments|ing|or)|wealth|bank(?:er|ing)|loan|lending|economist|cfo|fixed assets?|trader|trading|pricing|deal (?:desk|manager)|reconciliation|order[- ]to[- ]cash|procure[- ]to[- ]pay|expenses?)\b/i],
+  ["hr", /\b(recruit\w*|talent|human resources?|hr|hrbp|people (?:partner|operations|ops|team|manager|business|&|and|experience|analytics|development|programs?|systems|consultant|lead|generalist)|sourcer|compensation|benefits|total rewards|learning (?:and|&) development|l&d|workforce)\b|\bpeople$/i],
+  ["legal", /\b(legal|counsel|attorney|lawyer|paralegal|compliance|regulatory|privacy|contracts? manager|governance|(?:public )?policy|public affairs|government (?:affairs|relations)|risk|fraud|aml|kyc|ethics|company secretary|investigat(?:or|ions)|trust (?:and|&) safety)\b/i],
+  ["support", /\b(customer (?:success|support|service|experience|care|operations|onboarding|solutions|advocate|education|insight)|(?:success|support) (?:specialist|agent|associate|representative|executive|manager|lead|consultant|coordinator|advisor)|call cent\w+|contact cent\w+|user operations|client (?:success|service|services|support|care|onboarding)|help cent\w+|process associate|email abuse)\b/i],
+  ["sales", /\b(sales|account (?:executive|manager|director|management|lead|partner|development|strategist)|accounts? (?:executive|manager)|business development|[bs]dr|partner(?:ship|ships|s)?|alliances|territory|go[- ]?to[- ]?market|gtm|revenue|commercial|renewals?|relationship manager|client (?:partner|director|executive|manager)|channel|bid manager|reseller|named accounts?|hunter|enterprise|smb|enablement|area manager|vice president, (?:emea|apac|americas))\b/i],
+  ["product", /\b((?:product|program(?:me)?|project|delivery|engagement|release|scrum|technical program) (?:manager|management|owner|lead|leader|master|director|head|operations|coordinator|analyst|strategy|specialist|marketing|executive|associate|intern)|(?:head|director|vp|vice president|manager|lead),? (?:of )?(?:product|programs?|projects?)|pmo|tpm|agile coach|products?)\b/i],
+  ["data", /\b(data|analytics?|business intelligence|bi (?:developer|analyst)|statistic\w+|insights?|(?:business|research|reporting|quantitative) analyst|quant\w*)\b/i],
+  ["teaching", /\b(teach(?:er|ing)|tutor|professor|lecturer|instructor|trainer|training|curriculum|educat(?:or|ion)|faculty|academic|coach|learning)\b/i],
+  ["science", /\b(scientists?|research\w*|microbiolog\w+|chemists?|chemistry|biolog\w+|physicist|laborator\w+|lab|r&d|analytical|toxicolog\w+|genom\w+|bio\w+)\b/i],
+  ["software", /\b(software|java|python|react|angular|\.net|dot ?net|embedded|c\+\+|full[- ]?stack|programming|outsystems|mainframe|cloud|linux|azure|aws|kubernetes|devops|web|apps?|api)\b/i],
+  ["engineering", /\bengineer\w*\b/i],
+  ["operations", /\b(operations?|ops|office|admin\w*|assistant|coordinator|strategy|strategic|strategists?|chief of staff|workplace|facilit\w+|procurement|purchas\w+|sourcing|buyer|planner|planning|general manager|management trainee|business (?:manager|operations|partner|transformation)|consultant|transformation|vendor|category manager|quality|analyst|specialist|executive|associate|intern|manager|director|head|lead)\b/i],
+];
+
+/** Titles arrive as "IN_RBAI_Deputy Manager_Logistics": underscores hide the words from the rules below. */
+const plain = (title: string) => title.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+
+export function readRoles(rawTitle: string): Role[] {
+  const title = plain(rawTitle);
+  if (isSoftwareJob(title)) {
+    const roles = SOFTWARE_RULES.filter(([, re]) => re.test(title)).map(([role]) => role);
+    return roles.length ? roles : ["software"];
+  }
+  const [head] = title.split(/\s*[,(|@:]|\s+[-–—]\s+/);
+  const vague = /^(?:(?:senior|sr\.?|junior|jr\.?|assistant|associate|deputy|staff|principal|lead|group|regional|global|general|interim|executive|vice|president|manager|director|head|specialist|analyst|associate|intern|consultant|executive|engineer|in|vp|of) ?)+$/i;
+  for (const text of head && !vague.test(head) ? [head, title] : [title]) {
+    const hit = OTHER_RULES.find(([, re]) => re.test(text));
+    if (hit && !(text === head && head !== title && hit[0] === "operations")) return [hit[0]];
+  }
+  return ["other"];
 }
 
 export const LEVELS = {
@@ -146,25 +214,28 @@ export const LEVELS = {
   junior: "Junior",
   mid: "Mid level",
   senior: "Senior",
-  staff: "Staff and above",
+  staff: "Lead or expert",
   manager: "Manager",
 } as const;
 export type Level = keyof typeof LEVELS;
 
-export function readLevel(title: string): Level {
+export function readLevel(rawTitle: string): Level {
+  const title = plain(rawTitle);
   if (/\b(intern|internship|co-?op|apprentice)\b/i.test(title)) return "intern";
   if (/\b(manager|director|head of|vp|vice president)\b/i.test(title)) return "manager";
-  if (/\b(staff|principal|distinguished|fellow|architect|lead)\b/i.test(title)) return "staff";
+  if (/\b((?<!technical )staff(?! nurse)|principal|distinguished|fellow|architect|lead)\b/i.test(title)) return "staff";
   if (/\b(senior|sr\.?|iii|iv|l5|sde[- ]?(?:3|iii))\b/i.test(title)) return "senior";
   if (/\b(junior|jr\.?|graduate|new grad|entry[- ]level|early career|associate|trainee|sde[- ]?(?:1|i)|engineer i)\b/i.test(title)) return "junior";
   return "mid";
 }
 
-const SOFTWARE = /\b(engineer(?:ing)?|developer|architect|sre|devops|programmer|member of technical staff|mts|data scientist|applied scientist|research scientist|sdet|sde)\b/i;
+const SOFTWARE = /\b(engineer(?:ing)?|(?<!product |business |property )developer|architect|sre|devops|programmer|member of technical staff|mts|data scientist|applied scientist|research scientist|sdet|sde)\b/i;
 const NOT_SOFTWARE =
-  /\b((?:program|project|product) manager|developer relations|community|av engineer|recruit\w*|account|sales|presales|marketing|legal|counsel|people partner|human resources|finance|accounting|customer success|customer support|support engineer|field engineer|solutions? (?:engineer|architect|consultant)|deal|partner(?:ships?)?|mechanical|electrical|civil|hvac|facilit\w+|manufacturing|hardware|rf|optical|asic|silicon|analog|process engineer|technician|construction|supply chain|procurement|chemical|structural|thermal|validation engineer|test technician|datacenter|data center|critical facility)\b/i;
+  /\b((?:program|project|product) manager|developer relations|community|av engineer|recruit\w*|account|sales|presales|marketing|legal|counsel|people partner|human resources|finance|accounting|customer success|customer support|support engineer|field engineer|solutions? (?:engineer|architect|consultant)|deal|partner(?:ships?)?|mechanical|electrical|civil|hvac|facilit\w+|manufacturing|hardware|rf|optical|asic|silicon|analog|process engineer|technician|construction|supply chain|procurement|chemical|structural|thermal|validation engineer|test technician|datacenter|data center|critical facility|quality engineer|sales engineer|design engineer|calibration|hydraulics?|braking|vehicle|site engineer|project engineer|maintenance|industrial|automotive|aerospace|microbiolog\w*|chemist\w*|biolog\w*|toxicolog\w*|clinical|food)\b/i;
 
-export function isSoftwareJob(title: string): boolean {
+/** Software people build or run. A title with "engineer" in it can also be a bridge, a boiler or a sales job. */
+export function isSoftwareJob(rawTitle: string): boolean {
+  const title = plain(rawTitle);
   return SOFTWARE.test(title) && !NOT_SOFTWARE.test(title);
 }
 

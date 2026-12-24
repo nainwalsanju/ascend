@@ -5,11 +5,13 @@ import { useState } from "react";
 import { downloadMyData, scanNow } from "@/app/app/actions";
 import { changePassword, deleteAccount, signOut } from "@/app/auth/actions";
 import type { ownerNumbers } from "@/lib/person";
+import type { Review as Queue } from "@/lib/hire";
 import { Input } from "./auth-form";
+import { Review } from "./review";
 
 type Owner = Awaited<ReturnType<typeof ownerNumbers>>;
 
-export function Account({ email, owner }: { email: string; owner: Owner | null }) {
+export function Account({ email, owner, review }: { email: string; owner: Owner | null; review: Queue | null }) {
   const [busy, setBusy] = useState("");
   const [closing, setClosing] = useState(false);
   const [message, setMessage] = useState<Record<string, { error?: string; ok?: string }>>({});
@@ -35,12 +37,14 @@ export function Account({ email, owner }: { email: string; owner: Owner | null }
       <p className="mt-2 text-stone">Signed in as <span className="text-ink">{email}</span></p>
       <button className="btn mt-4" onClick={() => signOut()}><LogOut className="size-5" aria-hidden />Sign out</button>
 
+      {review && <Review first={review} />}
       {owner && (
         <section className="mt-11">
           <h2 className="text-2xl">Running Ascend</h2>
           <p className="mt-1 text-stone">Only you see this. It counts people; it never shows what they stored.</p>
-          <p className="mt-4 text-lg">{owner.people} {owner.people === 1 ? "account" : "accounts"}, {owner.this_week} new this week, {owner.tracking} applications tracked.</p>
-          <div className="mt-4 overflow-x-auto">
+          <p className="mt-4 text-lg">{owner.people} {owner.people === 1 ? "account" : "accounts"}, {owner.this_week} new this week, {owner.tracking} applications tracked. {owner.findable} {owner.findable === 1 ? "person lets" : "people let"} companies find them.</p>
+          <p className="mt-1 text-lg">{owner.companies} approved {owner.companies === 1 ? "company" : "companies"} with {owner.open_jobs} open {owner.open_jobs === 1 ? "job" : "jobs"}, {owner.sent} applications sent through Ascend, {owner.hired} hired.</p>
+          <div className="mt-4 overflow-x-auto" role="region" aria-label="Job scans" tabIndex={0}>
             <table className="w-full text-left tabular-nums [&_td]:border-t [&_td]:border-line [&_td]:py-2.5 [&_td]:pr-5 [&_th]:pr-5 [&_th]:pb-2 [&_th]:font-medium [&_th]:text-stone">
               <thead><tr><th>Job scan</th><th>Companies</th><th>Jobs</th><th>New</th><th>Closed</th><th>Could not read</th></tr></thead>
               <tbody>{owner.scans.map((s) => (
@@ -79,7 +83,7 @@ export function Account({ email, owner }: { email: string; owner: Owner | null }
 
       <section className="mt-11">
         <h2 className="text-2xl">Delete account</h2>
-        <p className="mt-1 max-w-[60ch] text-stone">Removes your account, profile, saved answers and applications for good. This cannot be undone.</p>
+        <p className="mt-1 max-w-[60ch] text-stone">Removes your account, profile, resume, saved answers and applications for good, also from the lists of companies you applied to. If you added a company, its jobs and hiring lists go too. This cannot be undone.</p>
         {!closing ? <button className="btn mt-4 text-trail" onClick={() => setClosing(true)}>Delete my account</button> : (
           <form className="mt-4 max-w-sm space-y-4" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run("delete", () => deleteAccount(f)); }}>
             <Input name="password" label="Your password, to confirm" type="password" autoComplete="current-password" maxLength={128} autoFocus />

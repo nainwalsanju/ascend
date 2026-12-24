@@ -12,7 +12,7 @@ import { EMPTY_SEARCH, FACTS, STAGES, type Application, type FactKey, type Facts
  */
 
 export type Person = {
-  facts: Facts; search: Search; skills: string[]; resume_name: string | null; resume_text: string | null; is_owner: boolean; ready_at: string | null;
+  facts: Facts; search: Search; skills: string[]; resume_name: string | null; resume_text: string | null; open_to_work: boolean; is_owner: boolean; ready_at: string | null;
 };
 
 const LIMITS = { applications: 2000, answers: 500, answer: 5000, note: 4000, fact: 300 };
@@ -20,7 +20,7 @@ const LIMITS = { applications: 2000, answers: 500, answer: 5000, note: 4000, fac
 export async function getPerson(userId: string): Promise<Person> {
   const [row] = await query<Person>(
     `insert into profiles (user_id) values ($1) on conflict (user_id) do update set user_id = excluded.user_id
-     returning facts, search, skills, resume_name, resume_text, is_owner, ready_at`,
+     returning facts, search, skills, resume_name, resume_text, open_to_work, is_owner, ready_at`,
     [userId],
   );
   return { ...row, search: { ...EMPTY_SEARCH, ...row.search } };
@@ -65,20 +65,26 @@ export async function saveSkills(userId: string, skills: string[]): Promise<void
   await query("update profiles set skills = $2, updated_at = now() where user_id = $1", [userId, cleanSkills(skills)]);
 }
 
-export async function saveResume(userId: string, name: string, text: string, skills: string[], found: Facts): Promise<void> {
+/** Larger files are read for their text but not kept, so an application here goes without the PDF. */
+export const MAX_KEPT_RESUME = 2 * 1024 * 1024;
+
+export async function saveResume(userId: string, name: string, text: string, skills: string[], found: Facts, pdf?: Buffer): Promise<void> {
   const person = await getPerson(userId);
   const blanks = Object.fromEntries(Object.entries(cleanFacts(found)).filter(([k, v]) => v && !person.facts[k as FactKey])); // never overwrite what they typed
   await query("update profiles set resume_name = $2, resume_text = $3, skills = $4, facts = facts || $5::jsonb, updated_at = now() where user_id = $1", [
     userId, name.slice(0, 120), text.slice(0, 40_000), cleanSkills([...person.skills, ...skills]), JSON.stringify(blanks),
   ]);
+  if (pdf && pdf.length <= MAX_KEPT_RESUME) await query("insert into resume_files (user_id, name, pdf) values ($1, $2, $3) on conflict (user_id) do update set name = excluded.name, pdf = excluded.pdf", [userId, name.slice(0, 120), pdf]);
+  else await query("delete from resume_files where user_id = $1", [userId]); // never leave an older resume behind the new name
 }
 
 // ------------------------------------------------------------------ applications
 
 export async function listApplications(userId: string): Promise<Application[]> {
   return query<Application>(
-    `select a.job_id, a.stage, a.company, a.domain, a.title, a.url, a.note, a.applied_at, a.updated_at, (j.id is not null and j.closed_at is null) as job_open
-     from applications a left join jobs j on j.id = a.job_id where a.user_id = $1 and a.stage <> 'hidden' order by a.updated_at desc`,
+    `select a.job_id, a.stage, a.company, a.domain, a.title, a.url, a.note, a.applied_at, a.updated_at, (j.id is not null and j.closed_at is null and j.live and (j.expires_at is null or j.expires_at > now())) as job_open,
+       x.stage as their_stage, x.updated_at as their_date
+     from applications a left join jobs j on j.id = a.job_id left join candidates x on x.job_id = a.job_id and x.user_id = a.user_id and x.stage not in ('invited', 'declined') where a.user_id = $1 and a.stage <> 'hidden' order by a.updated_at desc`,
     [userId],
   );
 }
@@ -139,16 +145,22 @@ export async function deleteAnswer(userId: string, qkey: string): Promise<void> 
 // ------------------------------------------------------------------ your data
 
 export async function exportPerson(userId: string) {
-  const { facts, search, skills, resume_name, resume_text } = await getPerson(userId);
+  const { facts, search, skills, resume_name, resume_text, open_to_work } = await getPerson(userId);
   const profile = { facts, search, skills, resume_name, resume_text };
   const applications = await query("select job_id, stage, company, title, url, note, applied_at, created_at, updated_at from applications where user_id = $1", [userId]);
-  return { exported_at: new Date().toISOString(), profile, applications, saved_answers: await savedAnswers(userId) };
+  const [sent, company, posts] = await Promise.all([
+    query("select j.company, j.title, x.source, x.stage, x.message, x.shared, x.created_at from candidates x join jobs j on j.id = x.job_id where x.user_id = $1", [userId]),
+    query("select c.name, c.website, c.city, c.country, c.about, c.status, c.plan, c.plan_until, p.email from companies c join company_people p on p.company_id = c.id where p.user_id = $1", [userId]),
+    query("select j.title, j.location, j.description, j.pay_min, j.pay_max, j.pay_currency, j.questions, j.first_seen_at, j.closed_at from jobs j join company_people p on p.company_id = j.company_id where p.user_id = $1", [userId]),
+  ]);
+  return { exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
 }
 
 export async function deletePerson(userId: string): Promise<void> {
   await transaction(async (q) => {
     await q("update invites set claimed_by = null where claimed_by = $1", [userId]);
-    await q("delete from profiles where user_id = $1", [userId]); // applications and saved answers go with it
+    await q("delete from companies where id in (select company_id from company_people where user_id = $1)", [userId]); // its jobs and hiring lists go with it
+    await q("delete from profiles where user_id = $1", [userId]); // applications, saved answers, the resume and everything shared with companies go with it
   });
 }
 
@@ -191,5 +203,12 @@ export async function ownerNumbers() {
   const scans = await query<{ id: string; started_at: string; finished_at: string | null; boards_ok: number; boards_failed: string[]; jobs_seen: number; jobs_new: number; jobs_closed: number }>(
     "select * from scans order by id desc limit 7",
   );
-  return { ...people, scans };
+  const [hiring] = await query<{ companies: number; open_jobs: number; findable: number; sent: number; hired: number }>(
+    `select (select count(*)::int from companies where status = 'approved') as companies,
+       (select count(*)::int from jobs where company_id is not null and live and closed_at is null and expires_at > now()) as open_jobs,
+       (select count(*)::int from profiles where open_to_work) as findable,
+       (select count(*)::int from candidates where stage not in ('invited', 'declined')) as sent,
+       (select count(*)::int from candidates where stage = 'hired') as hired`,
+  );
+  return { ...people, ...hiring, scans };
 }

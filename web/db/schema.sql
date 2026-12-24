@@ -91,3 +91,92 @@ create table if not exists invites (
   claimed_by text,
   claimed_at timestamptz
 );
+
+-- ------------------------------------------------------------------ hiring
+
+-- A company that posts its own jobs here. Its jobs go public only after the owner of the site approves it.
+create table if not exists companies (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  website     text not null,                   -- host only: example.com
+  city        text not null default '',
+  country     text not null default '',
+  about       text not null default '',
+  logo        bytea,                           -- PNG, at most 60 KB
+  status      text not null default 'waiting' check (status in ('waiting', 'approved', 'blocked')),
+  same_domain boolean not null default false,  -- the person signed up with an address at this website
+  plan        text not null default 'free',
+  plan_until  timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists company_people (
+  user_id    text primary key,                 -- one company per account
+  company_id uuid not null references companies (id) on delete cascade,
+  email      text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists company_people_company on company_people (company_id);
+
+-- Jobs posted on Ascend live in the same list as the ones read from job boards. These columns are only used by them.
+alter table jobs add column if not exists company_id uuid references companies (id) on delete cascade;
+alter table jobs add column if not exists live boolean not null default true;       -- false until the company is approved, or while a post is held
+alter table jobs add column if not exists held text not null default '';            -- why the owner has to look at this post first
+alter table jobs add column if not exists expires_at timestamptz;
+alter table jobs add column if not exists employment text;
+alter table jobs add column if not exists pay_period text not null default 'year';  -- how to show the pay; amounts are always per year
+alter table jobs add column if not exists questions jsonb not null default '[]';
+create index if not exists jobs_company on jobs (company_id) where company_id is not null;
+
+-- People choose whether employers can find them. people_id is what an employer sees instead of the account id.
+alter table profiles add column if not exists people_id uuid not null default gen_random_uuid();
+alter table profiles add column if not exists open_to_work boolean not null default false;
+create unique index if not exists profiles_people on profiles (people_id);
+
+create table if not exists resume_files (
+  user_id text primary key references profiles (user_id) on delete cascade,
+  name    text not null,
+  pdf     bytea not null
+);
+
+-- One person in one job's hiring list, either because they applied or because the company invited them.
+-- "shared" is what the person chose to send. It stays empty until they apply or say yes.
+create table if not exists candidates (
+  id          uuid primary key default gen_random_uuid(),
+  company_id  uuid not null references companies (id) on delete cascade,
+  job_id      text not null references jobs (id) on delete cascade,
+  user_id     text not null references profiles (user_id) on delete cascade,
+  source      text not null check (source in ('applied', 'invited')),
+  stage       text not null check (stage in ('invited', 'declined', 'new', 'shortlist', 'interview', 'offer', 'hired', 'no')),
+  message     text not null default '',        -- the company's invitation
+  shared      jsonb not null default '{}',
+  note        text not null default '',        -- the company's private note
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  answered_at timestamptz,                     -- when the company first moved them on
+  unique (job_id, user_id)
+);
+create index if not exists candidates_company on candidates (company_id, created_at desc);
+create index if not exists candidates_person on candidates (user_id);
+
+create table if not exists reports (
+  id         bigint generated always as identity primary key,
+  job_id     text not null references jobs (id) on delete cascade,
+  user_id    text not null references profiles (user_id) on delete cascade,
+  reason     text not null,
+  created_at timestamptz not null default now(),
+  handled_at timestamptz,
+  unique (job_id, user_id)
+);
+
+create table if not exists payments (
+  id         uuid primary key default gen_random_uuid(),
+  company_id uuid references companies (id) on delete set null,
+  plan       text not null,
+  amount     integer not null,                 -- rupees
+  link_id    text unique,                      -- Razorpay payment link
+  status     text not null default 'open' check (status in ('open', 'paid')),
+  created_at timestamptz not null default now(),
+  paid_at    timestamptz
+);

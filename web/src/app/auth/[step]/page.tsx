@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AuthForm, type Step } from "@/components/auth-form";
 import { Mark } from "@/components/ui";
+import { safeNext } from "@/lib/site";
 
 const TITLES: Record<Step, string> = { "sign-in": "Sign in", "sign-up": "Create your account", reset: "Reset your password" };
 
@@ -16,7 +17,8 @@ export async function generateMetadata({ params }: PageProps<"/auth/[step]">): P
 async function Form({ params, searchParams }: PageProps<"/auth/[step]">) {
   const { step } = await params;
   if (!(step in TITLES)) notFound();
-  return <AuthForm key={step} step={step as Step} invited={(await searchParams).invited === "1"} />;
+  const { invited, next } = await searchParams;
+  return <AuthForm key={step} step={step as Step} invited={invited === "1"} next={safeNext(next)} />;
 }
 
 export default function AuthPage(props: PageProps<"/auth/[step]">) {

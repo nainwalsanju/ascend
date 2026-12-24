@@ -1,15 +1,15 @@
 "use client";
 
 import { Briefcase, CircleUser, Send, SlidersHorizontal } from "lucide-react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import type { Invitation } from "@/lib/hire-types";
 import type { Application } from "@/lib/types";
 import type { Actions, Found, Me, SavedAnswer, Workspace as WS } from "./api";
 import { Applications } from "./applications";
 import { Jobs } from "./jobs";
 import { Profile } from "./profile";
-import { Mark } from "./ui";
+import { Shell, useSay } from "./shell";
 
 const VIEWS = [
   { id: "jobs", label: "Jobs", icon: Briefcase },
@@ -26,6 +26,7 @@ type Props = {
   stages: Record<string, string>;
   applications: Application[];
   saved: SavedAnswer[];
+  invitations?: Invitation[];
   actions: Actions;
   account?: ReactNode;
 };
@@ -37,15 +38,8 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
   const [stages, setStages] = useState(initial.stages);
   const [applications, setApplications] = useState(initial.applications);
   const [saved, setSaved] = useState(initial.saved);
-  const [message, setMessage] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const say = useCallback((text: string) => {
-    setMessage(text);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(""), 4000);
-  }, []);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [invitations, setInvitations] = useState(initial.invitations ?? []);
+  const [message, say] = useSay();
 
   const attempt = useCallback<WS["attempt"]>(
     async (run, done) => {
@@ -63,7 +57,7 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
 
   const ws = useMemo<WS>(
     () => ({
-      demo, me, setMe, stages, applications, saved, setSaved, actions, say, attempt,
+      demo, me, setMe, stages, applications, saved, setSaved, actions, say, attempt, invitations, setInvitations,
       async move(job, stage, done) {
         const before = { stages, applications };
         const now = new Date().toISOString();
@@ -78,68 +72,47 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
           const rest = list.filter((a) => a.job_id !== job.id);
           if (!stage || stage === "hidden") return rest;
           const sent = stage === "applied" || stage === "interview" || stage === "offer";
-          return [{ job_open: true, note: "", url: job.url ?? "", ...old, job_id: job.id, company: job.company, domain: job.domain, title: job.title, stage, applied_at: old?.applied_at ?? (sent ? now : null), updated_at: now }, ...rest];
+          return [{ job_open: true, note: "", url: job.url ?? "", their_stage: null, their_date: null, ...old, job_id: job.id, company: job.company, domain: job.domain, title: job.title, stage, applied_at: old?.applied_at ?? (sent ? now : null), updated_at: now }, ...rest];
         });
         if (!(await attempt(() => actions.setStage(job.id, stage), done))) {
           setStages(before.stages);
           setApplications(before.applications);
         }
       },
+      sent(job) {
+        const now = new Date().toISOString();
+        setStages((s) => ({ ...s, [job.id]: "applied" }));
+        setApplications((list) => [{ job_open: true, note: "", ...list.find((a) => a.job_id === job.id), job_id: job.id, company: job.company, domain: job.domain, title: job.title, url: job.url ?? "", stage: "applied", applied_at: now, updated_at: now, their_stage: "new", their_date: now }, ...list.filter((a) => a.job_id !== job.id)]);
+        setInvitations((list) => list.filter((i) => i.job_id !== job.id));
+        say(`Sent to ${job.company}.`);
+      },
+      async takeBack(jobId) {
+        if (!(await attempt(() => actions.withdraw(jobId), "Taken back. The company can no longer see it."))) return;
+        setStages((s) => ({ ...s, [jobId]: "closed" }));
+        setApplications((list) => list.map((a) => (a.job_id === jobId ? { ...a, stage: "closed", their_stage: null, their_date: null } : a)));
+      },
       async setNote(jobId, note) {
         setApplications((list) => list.map((a) => (a.job_id === jobId ? { ...a, note } : a)));
         await attempt(() => actions.saveNote(jobId, note), "Note saved.");
       },
     }),
-    [demo, me, stages, applications, saved, actions, say, attempt],
+    [demo, me, stages, applications, saved, actions, say, attempt, invitations],
   );
 
-  const waiting = applications.filter((a) => a.stage === "interview" || a.stage === "offer").length;
+  const waiting = applications.filter((a) => a.stage === "interview" || a.stage === "offer").length + invitations.length;
 
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <nav aria-label="Main" className="order-last sticky bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:order-first md:top-0 md:h-dvh md:w-52 md:shrink-0 md:border-t-0 md:border-r md:px-3 md:py-6">
-        <Link href="/" className="mb-8 hidden items-center gap-2.5 px-3 font-head text-2xl font-semibold md:flex">
-          <Mark /> Ascend
-        </Link>
-        <ul className="flex md:flex-col md:gap-1">
-          {VIEWS.filter((v) => v.id !== "account" || account).map(({ id, label, icon: Icon }) => (
-            <li key={id} className="flex-1">
-              <Link
-                href={`?view=${id}`}
-                scroll
-                aria-current={view === id ? "page" : undefined}
-                className="flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[0.8125rem] text-stone hover:text-ink aria-[current=page]:text-lake md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-base md:hover:bg-snow md:aria-[current=page]:bg-lake-soft md:aria-[current=page]:font-medium md:aria-[current=page]:text-lake-deep"
-              >
-                <Icon className="size-[1.35rem]" aria-hidden />
-                <span>{label}</span>
-                {id === "applications" && waiting > 0 && (
-                  <span className="hidden rounded-full bg-trail px-2 text-sm font-medium text-paper md:ml-auto md:inline" title={`${waiting} waiting for you`}>{waiting}</span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {demo && (
-          <div className="mt-8 hidden px-3 text-[0.9375rem] text-stone md:block">
-            <p>This is a demo with a made-up person. Nothing is saved or sent.</p>
-            <Link href="/auth/sign-up" className="link mt-3 inline-block font-medium">Create your account</Link>
-          </div>
-        )}
-      </nav>
-      <main className="min-w-0 flex-1">
-        {demo && (
-          <p className="flex flex-wrap justify-between gap-x-4 border-b border-line bg-snow px-4 py-2 text-[0.9375rem] md:hidden">
-            Demo with a made-up person. <Link href="/auth/sign-up" className="link font-medium">Create your account</Link>
-          </p>
-        )}
-        {view === "jobs" && <Jobs ws={ws} first={found} />}
-        {view === "applications" && <Applications ws={ws} />}
-        {view === "profile" && <Profile ws={ws} />}
-        {view === "account" && account}
-      </main>
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-6">
-        {message && <p className="rise rounded-lg bg-ink px-4 py-2.5 font-medium text-paper">{message}</p>}
-      </div>
-    </div>
+    <Shell
+      view={view}
+      message={message}
+      views={VIEWS.filter((v) => v.id !== "account" || account).map((v) => ({ ...v, count: v.id === "applications" ? waiting : 0, countLabel: "waiting for you" }))}
+      demo={demo ? { text: "This is a demo with a made-up person. Nothing is saved or sent.", short: "Demo with a made-up person.", href: "/auth/sign-up", action: "Create your account" } : undefined}
+      other={{ text: "Looking for people to hire?", href: demo ? "/demo/hire" : "/hire", action: "Post a job" }}
+    >
+      {view === "jobs" && <Jobs ws={ws} first={found} />}
+      {view === "applications" && <Applications ws={ws} />}
+      {view === "profile" && <Profile ws={ws} />}
+      {view === "account" && account}
+    </Shell>
   );
 }

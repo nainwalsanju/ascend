@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: RouteContext<"/api/jobs/
   const who = await viewer(req.nextUrl.searchParams);
   if (!who) return json({ error: "Sign in again to see your answers." }, 401);
   const [job] = await query<{ ats: string; board: string; ats_job_id: string; company: string; countries: string[] }>(
-    "select ats, board, ats_job_id, company, countries from jobs where id = $1",
+    "select ats, board, ats_job_id, company, countries from jobs where id = $1 and company_id is null", // jobs posted here have their own form
     [decodeURIComponent(id)],
   );
   if (!job) return json({ error: "This job is no longer listed." }, 404);

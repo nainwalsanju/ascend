@@ -40,6 +40,12 @@ const LEVER: Field[] = [
   ["org", "Current company", "text", false], ["urls[LinkedIn]", "LinkedIn", "text", false], ["urls[GitHub]", "GitHub", "text", false], ["urls[Portfolio]", "Portfolio", "text", false],
 ].map(([key, label, type, required]) => ({ key, label, type, required, options: [], personal: false }) as Field);
 
+/** SmartRecruiters keeps its questions private too. These start every one of its forms. */
+const SMART: Field[] = [
+  ["first_name", "First name", "text", true], ["last_name", "Last name", "text", true], ["email", "Email", "text", true], ["phone", "Phone", "text", false],
+  ["location", "City", "text", false], ["linkedin", "LinkedIn", "text", false], ["website", "Website", "text", false], ["resume", "Resume", "file", true],
+].map(([key, label, type, required]) => ({ key, label, type, required, options: [], personal: false }) as Field);
+
 const ASHBY_QUERY =
   "query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { id title applicationForm { id sections { title fieldEntries { ... on FormFieldEntry { id field isRequired descriptionHtml isHidden } } } } } }";
 
@@ -63,5 +69,5 @@ export async function readForm(ats: string, board: string, jobId: string): Promi
     if (!data.data?.jobPosting) return { open: false, complete: true, fields: [] };
     return { open: true, complete: true, fields: readAshby(data) };
   }
-  return { open: true, complete: false, fields: LEVER };
+  return { open: true, complete: false, fields: ats === "smartrecruiters" ? SMART : LEVER };
 }

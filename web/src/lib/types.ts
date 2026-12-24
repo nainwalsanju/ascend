@@ -1,4 +1,5 @@
 import type { Level, Role } from "./classify";
+import type { Employment, HireStage } from "./hire-types";
 
 export type Search = {
   roles: Role[];
@@ -41,12 +42,19 @@ export type Stage = keyof typeof STAGES;
 export type JobRow = {
   id: string; company: string; domain: string; title: string; location: string;
   pay_min: number | null; pay_max: number | null; pay_currency: string | null;
-  remote: boolean; worldwide: boolean; level: Level; roles: Role[];
+  pay_period: "month" | "year"; remote: boolean; worldwide: boolean; level: Level; roles: Role[];
+  /** Posted by the company here, so people apply here too. */
+  here: boolean;
   /** Skills the post names that the person has, and how many it names in total. */
   matched: number; asked: number; listed_at: string;
 };
 
-export type JobDetail = JobRow & { skills: string[]; description: string; url: string; apply_url: string; ats: string; closed: boolean };
+export type JobDetail = JobRow & { skills: string[]; description: string; url: string; apply_url: string; ats: string; closed: boolean;
+  /** Only for jobs posted here. */
+  employment: Employment | null; website: string | null; about: string | null; expires_at: string | null;
+  /** How many of the company's earlier applicants got an answer. Shown once there are enough to mean something. */
+  replies: { answered: number; total: number } | null;
+};
 
 export type Question = {
   key: string; label: string; required: boolean; options: string[];
@@ -59,4 +67,6 @@ export type Question = {
 export type Application = {
   job_id: string; stage: Stage; company: string; domain: string; title: string; url: string; note: string;
   applied_at: string | null; updated_at: string; job_open: boolean;
+  /** What the company says, for applications sent through Ascend. */
+  their_stage: HireStage | null; their_date: string | null;
 };

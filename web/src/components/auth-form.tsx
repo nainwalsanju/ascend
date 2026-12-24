@@ -8,7 +8,9 @@ export type Step = "sign-in" | "sign-up" | "reset";
 
 const TITLE = { "sign-in": "Sign in", "sign-up": "Create your account", reset: "Reset your password" };
 
-export function AuthForm({ step, invited = false }: { step: Step; invited?: boolean }) {
+export function AuthForm({ step, invited = false, next = "/app" }: { step: Step; invited?: boolean; next?: string }) {
+  const keep = next === "/app" ? "" : `?next=${encodeURIComponent(next)}`;
+  const hiring = next.startsWith("/hire");
   const [code, setCode] = useState<null | { email: string; password: string }>(null);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
@@ -44,7 +46,7 @@ export function AuthForm({ step, invited = false }: { step: Step; invited?: bool
         <h1 className="text-3xl">Check your email</h1>
         <p className="mt-2 text-stone">{reset ? "If there is an account for" : "We sent a 6-digit code to"} <strong className="font-medium text-ink">{code.email}</strong>{reset ? ", a 6-digit code is on its way." : "."} It can take a minute, and may land in spam. The sender is Neon, which runs our sign-in.</p>
         <form className="mt-6 space-y-4" onSubmit={submit(reset ? act.resetPassword : act.confirmEmail)}>
-          <input type="hidden" name="email" value={code.email} />
+          <input type="hidden" name="email" value={code.email} /><input type="hidden" name="next" value={next} />
           {!reset && <input type="hidden" name="password" value={code.password} />}
           <Input name="code" label="Code" inputMode="numeric" autoComplete="one-time-code" pattern="\s*\d{6}\s*" title="The 6 digits from the email" autoFocus />
           {reset && <Input name="password" label="New password" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters." />}
@@ -64,9 +66,10 @@ export function AuthForm({ step, invited = false }: { step: Step; invited?: bool
   return (
     <>
       <h1 className="text-3xl">{TITLE[step]}</h1>
-      {step === "sign-up" && <p className="mt-2 text-stone">{invited ? "Your profile is already filled in. Choose your email and password, and it is yours." : "Free. You can download or delete everything you add at any time."}</p>}
+      {step === "sign-up" && <p className="mt-2 text-stone">{invited ? "Your profile is already filled in. Choose your email and password, and it is yours." : hiring ? "Use your work email if you have one. It helps us check your company faster." : "Free. You can download or delete everything you add at any time."}</p>}
       {step === "reset" && <p className="mt-2 text-stone">Enter your email and we send you a code.</p>}
       <form className="mt-6 space-y-4" onSubmit={start}>
+        <input type="hidden" name="next" value={next} />
         {step === "reset" && <input type="hidden" name="for" value="reset" />}
         {step === "sign-up" && <Input name="name" label="Name" autoComplete="name" maxLength={100} />}
         <Input name="email" label="Email" type="email" autoComplete="email" />
@@ -75,8 +78,8 @@ export function AuthForm({ step, invited = false }: { step: Step; invited?: bool
         <button className="btn btn-main w-full" disabled={busy}>{busy ? "One moment…" : step === "sign-in" ? "Sign in" : step === "sign-up" ? "Create account" : "Send me a code"}</button>
       </form>
       <p className="mt-6 text-stone">
-        {step === "sign-in" && <><Link className="link" href="/auth/reset">Forgot your password?</Link><br />New here? <Link className="link" href="/auth/sign-up">Create an account</Link></>}
-        {step === "sign-up" && <>Have an account? <Link className="link" href="/auth/sign-in">Sign in</Link><br />By creating one you agree to how we handle your data: <Link className="link" href="/privacy">privacy</Link>.</>}
+        {step === "sign-in" && <><Link className="link" href={`/auth/reset${keep}`}>Forgot your password?</Link><br />New here? <Link className="link" href={`/auth/sign-up${keep}`}>Create an account</Link></>}
+        {step === "sign-up" && <>Have an account? <Link className="link" href={`/auth/sign-in${keep}`}>Sign in</Link><br />By creating one you agree to how we handle your data: <Link className="link" href="/privacy">privacy</Link>.</>}
         {step === "reset" && <Link className="link" href="/auth/sign-in">Back to sign in</Link>}
       </p>
     </>

@@ -2,7 +2,7 @@
 
 import { FileText, Trash2, X } from "lucide-react";
 import { useId, useState } from "react";
-import { COUNTRIES, LEVELS, ROLES, type Level, type Role } from "@/lib/classify";
+import { COUNTRIES, LEVELS, ROLE_GROUPS, ROLES, type Level, type Role } from "@/lib/classify";
 import { SKILLS } from "@/lib/skills";
 import { FACTS, type FactKey, type Search } from "@/lib/types";
 import type { Me, Workspace } from "./api";
@@ -15,7 +15,7 @@ export function Profile({ ws }: { ws: Workspace }) {
   return (
     <div className="max-w-3xl px-4 pt-5 pb-16 sm:px-6 lg:px-10">
       <h1 className="text-3xl">Your profile</h1>
-      <Section title="Resume" hint="A PDF with selectable text. Ascend reads your skills and contact details from it, and keeps the text, not the file.">
+      <Section title="Resume" hint="A PDF with selectable text. Ascend reads your skills and contact details from it. The file itself goes only to companies you apply to, or say yes to, on Ascend.">
         <ResumeBox ws={ws} onRead={() => setRound(round + 1)} />
       </Section>
       <Section title="Skills" hint="Used to rank your jobs."><SkillsBox ws={ws} /></Section>
@@ -24,6 +24,7 @@ export function Profile({ ws }: { ws: Workspace }) {
         ws.setMe({ ...ws.me, search });
         ws.attempt(() => ws.actions.saveSearch(search)).then((ok) => ok || ws.setMe(before));
       }} /></Section>
+      <Section title="Let companies find you"><Findable ws={ws} /></Section>
       <Section title="About you" hint="Application forms ask for these again and again. Leave out anything you would rather type yourself."><FactsForm key={round} ws={ws} /></Section>
       {ws.saved.length > 0 && (
         <Section title="Saved answers" hint="Used when a form asks the same question.">
@@ -41,6 +42,25 @@ export function Profile({ ws }: { ws: Workspace }) {
           </ul>
         </Section>
       )}
+    </div>
+  );
+}
+
+/** Off until the person turns it on. Says exactly what a company sees before and after a yes. */
+export function Findable({ ws }: { ws: Pick<Workspace, "me" | "setMe" | "attempt" | "actions"> }) {
+  const { me } = ws;
+  const { current_title: title, city, years } = me.facts;
+  return (
+    <div>
+      <label className="flex max-w-[60ch] items-start gap-3">
+        <input type="checkbox" className="mt-1 size-5 shrink-0 accent-lake" checked={me.open_to_work} onChange={async (e) => {
+          const open = e.target.checked;
+          ws.setMe({ ...me, open_to_work: open });
+          if (!(await ws.attempt(() => ws.actions.setOpenToWork(open), open ? "Companies can find you now." : "Companies can no longer find you."))) ws.setMe(me);
+        }} />
+        <span><span className="font-medium">Companies that are hiring can find me and ask</span><span className="block text-stone">They see your job title, city, years of experience, notice period and skills. Not your name, contact details, current company, pay or resume. Those are sent only if you say yes to a company.</span></span>
+      </label>
+      {me.open_to_work && <p className="mt-3 rounded-lg bg-snow px-4 py-3">They see: <strong className="font-semibold">{[title || "Open to work", city && `in ${city}`].filter(Boolean).join(" ")}</strong>{years ? `, ${years} years of experience` : ""}, {me.skills.length} skills.{!title && " Add your job title below, or most companies will skip you."}</p>}
     </div>
   );
 }
@@ -76,8 +96,8 @@ export function ResumeBox({ ws, onRead }: { ws: Pick<Workspace, "demo" | "me" | 
               const result = await ws.actions.uploadResume(form).catch(() => ({ error: "The upload did not finish. Check your connection and try again." }));
               setBusy(false);
               if ("error" in result) return setState(result.error);
-              const { facts, search, skills, resume_name } = result.person;
-              ws.setMe({ facts, search, skills, resume_name });
+              const { facts, search, skills, resume_name, open_to_work } = result.person;
+              ws.setMe({ facts, search, skills, resume_name, open_to_work });
               onRead?.();
               ws.say(`Resume read. ${skills.length} skills found.`);
             }} />
@@ -141,7 +161,16 @@ export function SearchBox({ me, onChange }: { me: Me; onChange: (s: Search) => v
           </select>
         </div>
       </fieldset>
-      <Choices legend="Kind of work" hint="Choose none to see all of it." options={ROLES} value={search.roles} onChange={(v) => onChange({ ...search, roles: flip<Role>(search.roles, v) })} />
+      <fieldset>
+        <legend className="font-medium">Kind of work</legend>
+        <p className="text-stone">Choose none to see all of it.</p>
+        {ROLE_GROUPS.map((g) => (
+          <div key={g.name} role="group" aria-label={g.name} className="mt-4">
+            <p className="text-stone" aria-hidden>{g.name}</p>
+            <div className="mt-1.5 flex flex-wrap gap-2">{g.roles.map((r) => <label key={r} className="chip"><input type="checkbox" className="sr-only" checked={search.roles.includes(r)} onChange={() => onChange({ ...search, roles: flip<Role>(search.roles, r) })} />{ROLES[r]}</label>)}</div>
+          </div>
+        ))}
+      </fieldset>
       <Choices legend="Level" options={LEVELS} value={search.levels} onChange={(v) => onChange({ ...search, levels: flip<Level>(search.levels, v) })} />
       <label className="flex items-center gap-3 font-medium"><input type="checkbox" className="size-5 accent-lake" checked={search.remoteOnly} onChange={(e) => onChange({ ...search, remoteOnly: e.target.checked })} />Only show remote jobs</label>
     </div>

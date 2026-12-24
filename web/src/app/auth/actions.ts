@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth-server";
 import { deletePerson } from "@/lib/person";
+import { safeNext } from "@/lib/site";
 import { deleteSignIn, requireUser } from "@/lib/auth";
 
 type Result = { error: string } | { ok: true };
@@ -41,7 +42,7 @@ export async function signIn(form: FormData): Promise<Result | { verify: true }>
     return { verify: true };
   }
   if (error) return explain(error);
-  redirect("/app");
+  redirect(safeNext(field(form, "next")));
 }
 
 export async function confirmEmail(form: FormData): Promise<Result> {
@@ -51,7 +52,7 @@ export async function confirmEmail(form: FormData): Promise<Result> {
     const signedIn = await getAuth().signIn.email({ email: email(form), password: field(form, "password") });
     if (signedIn.error) return explain(signedIn.error);
   }
-  redirect("/app");
+  redirect(safeNext(field(form, "next")));
 }
 
 export async function newCode(form: FormData): Promise<Result> {

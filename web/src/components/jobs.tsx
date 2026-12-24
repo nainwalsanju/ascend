@@ -1,12 +1,14 @@
 "use client";
 
-import { Banknote, Bookmark, BookmarkCheck, Check, ChevronLeft, Clock, EyeOff, ExternalLink, FileText, MapPin, Plus, Search as SearchIcon } from "lucide-react";
+import { Banknote, Bookmark, BookmarkCheck, Check, ChevronLeft, Clock, EyeOff, ExternalLink, FileText, Flag, MapPin, MessageCircleReply, Plus, Search as SearchIcon, Send } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LEVELS } from "@/lib/classify";
 import { STAGES, type Stage } from "@/lib/types";
+import { EMPLOYMENT } from "@/lib/hire-types";
 import { Apply } from "./apply";
+import { ApplyHere } from "./apply-here";
 import { asWho, jobUrl, read, type Found, type JobDetail, type JobRow, type Workspace } from "./api";
 import { ago, CompanyLogo, Empty, Match, pay, place } from "./ui";
 
@@ -115,6 +117,7 @@ function Row({ job, open, saved }: { job: JobRow; open: boolean; saved: boolean 
         </span>
         <span className="mt-0.5 block text-stone">{job.company}, {place(job)}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-4 text-[0.9375rem]">
+          {job.here && <span className="font-medium text-meadow">Apply here</span>}
           <Match matched={job.matched} asked={job.asked} />
           {pay(job) && <span className="text-stone">{pay(job)}</span>}
         </span>
@@ -161,16 +164,17 @@ function Detail({ id, ws, applying }: { id: string; ws: Workspace; applying: boo
               <p className="mt-1 text-lg text-stone">{job.company}</p>
             </div>
           </header>
-          {applying ? <Apply job={job} ws={ws} /> : (
+          {applying ? (job.here ? <ApplyHere job={job} ws={ws} /> : <Apply job={job} ws={ws} />) : (
             <>
               <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
                 <Fact icon={MapPin}>{place(job)}</Fact>
                 {pay(job) && <Fact icon={Banknote}>{pay(job)}</Fact>}
                 <Fact icon={Clock}>{ago(job.listed_at)}</Fact>
+                {job.replies && <Fact icon={MessageCircleReply}>Answered {job.replies.answered} of {job.replies.total} earlier applicants</Fact>}
               </ul>
               {job.closed && <p className="mt-5 rounded-lg bg-trail-soft px-4 py-3 text-trail">{job.company} has taken this job down.</p>}
               <div className="mt-6 flex flex-wrap gap-2.5">
-                {!job.closed && <Link href={`?view=jobs&job=${encodeURIComponent(id)}&apply=1`} scroll={false} className="btn btn-main"><FileText className="size-5" aria-hidden />Get my answers ready</Link>}
+                {!job.closed && !(job.here && stage === "applied") && <Link href={`?view=jobs&job=${encodeURIComponent(id)}&apply=1`} scroll={false} className="btn btn-main">{job.here ? <><Send className="size-5" aria-hidden />Apply here</> : <><FileText className="size-5" aria-hidden />Get my answers ready</>}</Link>}
                 {stage && stage !== "saved" && stage !== "hidden" ? (
                   <StageSelect value={stage as Stage} onChange={(s) => ws.move(job, s, `Moved to ${STAGES[s]}.`)} label={`Stage for ${job.title}`} />
                 ) : (
@@ -178,7 +182,7 @@ function Detail({ id, ws, applying }: { id: string; ws: Workspace; applying: boo
                     {stage === "saved" ? <BookmarkCheck className="size-5 text-lake" aria-hidden /> : <Bookmark className="size-5" aria-hidden />}{stage === "saved" ? "Saved" : "Save"}
                   </button>
                 )}
-                <a className="btn" href={job.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-5" aria-hidden />Original post</a>
+                {!job.here && <a className="btn" href={job.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-5" aria-hidden />Original post</a>}
                 {(!stage || stage === "hidden") && (
                   <button className="btn btn-quiet" onClick={() => ws.move(job, stage === "hidden" ? null : "hidden", stage === "hidden" ? "Back in your list." : "Hidden from your list.")}><EyeOff className="size-5" aria-hidden />{stage === "hidden" ? "Show it again" : "Not for me"}</button>
                 )}
@@ -204,15 +208,46 @@ function Detail({ id, ws, applying }: { id: string; ws: Workspace; applying: boo
               )}
               <section className="mt-10 max-w-[70ch]">
                 <h3 className="text-xl">About the job</h3>
-                <p className="mt-1 text-stone">{LEVELS[job.level]}</p>
+                <p className="mt-1 text-stone">{LEVELS[job.level]}{job.employment ? `, ${EMPLOYMENT[job.employment].toLowerCase()}` : ""}</p>
                 <div className={`mt-3 whitespace-pre-line ${all ? "" : "line-clamp-[12]"}`}>{job.description || "The post has no description. Open the original to read more."}</div>
                 {job.description.length > 700 && <button className="link mt-3 font-medium" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show less" : "Read all of it"}</button>}
               </section>
+              {job.here && (
+                <section className="mt-10 max-w-[70ch]">
+                  <h3 className="text-xl">About {job.company}</h3>
+                  {job.about && <p className="mt-2 whitespace-pre-line">{job.about}</p>}
+                  <p className="mt-2"><a className="link" href={`https://${job.website}`} target="_blank" rel="noopener noreferrer nofollow">{job.website}</a></p>
+                  {!ws.demo && <Report ws={ws} jobId={id} />}
+                </section>
+              )}
             </>
           )}
         </>
       )}
     </div>
+  );
+}
+
+function Report({ ws, jobId }: { ws: Workspace; jobId: string }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const id = useId();
+  if (!open) return <button className="btn btn-quiet mt-4 -ml-4" onClick={() => setOpen(true)}><Flag className="size-5" aria-hidden />Report this job</button>;
+  return (
+    <form className="mt-4" onSubmit={async (e) => {
+      e.preventDefault();
+      const r = await ws.actions.reportJob(jobId, text).catch(() => ({ error: "That was not sent. Check your connection and try again." }));
+      if (r.error) return setError(r.error);
+      setOpen(false);
+      ws.say("Thank you. A person will look at it.");
+    }}>
+      <label htmlFor={id} className="font-medium">What is wrong with this job?</label>
+      <p className="text-stone">For example: they asked for money, or the job is not real. The company does not see who reported it.</p>
+      <textarea id={id} rows={3} required maxLength={1000} className="field mt-2" value={text} onChange={(e) => setText(e.target.value)} />
+      {error && <p role="alert" className="mt-2 text-trail">{error}</p>}
+      <div className="mt-2 flex gap-2"><button className="btn">Send report</button><button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>Cancel</button></div>
+    </form>
   );
 }
 
