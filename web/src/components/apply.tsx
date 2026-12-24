@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, ExternalLink, Paperclip, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { asWho, jobUrl, read, type FormAnswers, type JobDetail, type Question, type Workspace } from "./api";
 import { CopyButton } from "./copy-button";
 
@@ -109,7 +109,7 @@ function Ready({ q, onSave }: { q: Question; onSave: Save }) {
 function Ask({ q, onSave }: { q: Question; onSave: Save }) {
   const [value, setValue] = useState(q.answer);
   const [busy, setBusy] = useState(false);
-  const id = `q-${q.key}`;
+  const id = useId();
   if (q.kind === "file") return <li className="flex items-center gap-3 py-3.5"><Paperclip className="size-5 shrink-0 text-stone" aria-hidden />{q.label}: attach this on the form</li>;
   return (
     <li className="py-4">

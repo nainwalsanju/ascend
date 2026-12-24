@@ -34,6 +34,7 @@ npm run typecheck && npm run lint
 TEST_DATABASE_URL=postgres://... npm test                    # a throwaway database with db/schema.sql applied
 npm run build && npm start -- -p 3010                        # then, in another window:
 npm run test:e2e                                             # desktop and phone, with accessibility checks
+ACCOUNT_TEST_DATABASE_URL=postgres://... npm run test:e2e    # also the whole life of an account, against real sign-in
 ```
 
 ## Common jobs

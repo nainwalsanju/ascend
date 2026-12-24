@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth-server";
 import { deletePerson } from "@/lib/person";
-import { requireUser } from "@/lib/auth";
+import { deleteSignIn, requireUser } from "@/lib/auth";
 
 type Result = { error: string } | { ok: true };
 type Failure = { code?: string; message?: string; status?: number } | null;
@@ -81,11 +81,13 @@ export async function changePassword(form: FormData): Promise<Result> {
   return error ? { error: /invalid/i.test(`${error.code} ${error.message}`) ? "The current password is not right." : "The password was not changed. Try again." } : { ok: true };
 }
 
-/** Checks the password by closing the sign-in account first. Only then is everything the person stored removed. */
+/** Neon has no call to close an account, so this checks the password, removes what the person stored, then their sign-in. */
 export async function deleteAccount(form: FormData): Promise<Result> {
   const user = await requireUser();
-  const { error } = await getAuth().deleteUser({ password: field(form, "password") });
-  if (error) return { error: /invalid|password/i.test(`${error.code} ${error.message}`) ? "That password is not right, so nothing was deleted." : "Your account was not deleted. Try again in a minute." };
+  const { error } = await getAuth().signIn.email({ email: user.email, password: field(form, "password") });
+  if (error) return { error: error.status === 429 ? WORDS[2][1] : /invalid/i.test(`${error.code} ${error.message}`) ? "That password is not right, so nothing was deleted." : "Your account was not deleted. Try again in a minute." };
   await deletePerson(user.id);
+  await getAuth().signOut(); // clears this browser's cookies while the session still exists
+  await deleteSignIn(user);
   redirect("/?closed=1");
 }

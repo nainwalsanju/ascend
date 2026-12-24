@@ -10,7 +10,9 @@ let pool: pg.Pool | undefined;
 function getPool(): pg.Pool {
   if (!pool) {
     if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 5000 });
+    // Neon's address says "require"; "verify-full" also checks the certificate, which pg wants spelled out
+    const url = process.env.DATABASE_URL.replace("sslmode=require", "sslmode=verify-full");
+    pool = new pg.Pool({ connectionString: url, max: 5, idleTimeoutMillis: 5000 });
     attachDatabasePool(pool); // lets Vercel close idle connections before it pauses the server
   }
   return pool;

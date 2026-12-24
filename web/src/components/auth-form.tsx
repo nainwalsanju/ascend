@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import * as act from "@/app/auth/actions";
 
 export type Step = "sign-in" | "sign-up" | "reset";
@@ -84,11 +84,12 @@ export function AuthForm({ step, invited = false }: { step: Step; invited?: bool
 }
 
 export function Input({ name, label, hint, ...rest }: { name: string; label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId(); // Next.js keeps the last page in memory, so a fixed id could exist twice
   return (
     <div>
-      <label htmlFor={`f-${name}`} className="mb-1 block font-medium">{label}</label>
-      <input id={`f-${name}`} name={name} required className="field" aria-describedby={hint ? `h-${name}` : undefined} {...rest} />
-      {hint && <p id={`h-${name}`} className="mt-1 text-[0.9375rem] text-stone">{hint}</p>}
+      <label htmlFor={id} className="mb-1 block font-medium">{label}</label>
+      <input id={id} name={name} required className="field" aria-describedby={hint ? `${id}-hint` : undefined} {...rest} />
+      {hint && <p id={`${id}-hint`} className="mt-1 text-[0.9375rem] text-stone">{hint}</p>}
     </div>
   );
 }

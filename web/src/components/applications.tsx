@@ -2,7 +2,7 @@
 
 import { ExternalLink, NotebookPen } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { STAGES, type Application, type Stage } from "@/lib/types";
 import type { Workspace } from "./api";
 import { StageSelect } from "./jobs";
@@ -40,6 +40,7 @@ export function Applications({ ws }: { ws: Workspace }) {
 }
 
 function Item({ a, ws }: { a: Application; ws: Workspace }) {
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(a.note);
   const job = { id: a.job_id, company: a.company, domain: a.domain, title: a.title, url: a.url };
@@ -62,8 +63,8 @@ function Item({ a, ws }: { a: Application; ws: Workspace }) {
       {!open && a.note && <p className="mt-2 pl-15 whitespace-pre-line text-stone">{a.note}</p>}
       {open && (
         <form className="mt-3 sm:pl-15" onSubmit={async (e) => { e.preventDefault(); await ws.setNote(a.job_id, note.trim()); setOpen(false); }}>
-          <label className="font-medium" htmlFor={`note-${a.job_id}`}>Note</label>
-          <textarea id={`note-${a.job_id}`} rows={3} maxLength={4000} className="field mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Interview times, who you spoke to, what to ask" />
+          <label className="font-medium" htmlFor={id}>Note</label>
+          <textarea id={id} rows={3} maxLength={4000} className="field mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Interview times, who you spoke to, what to ask" />
           <div className="mt-2 flex gap-2"><button className="btn btn-main">Save note</button><button type="button" className="btn btn-quiet" onClick={() => { setNote(a.note); setOpen(false); }}>Cancel</button></div>
         </form>
       )}
