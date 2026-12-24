@@ -21,6 +21,7 @@ For coding agents and people changing the code. What the product does is in [REA
 | `services/resume-matcher` | Compares the resume with job descriptions | `resume-matcher`, runs once |
 | `services/rendercv` | Turns the resume file into a PDF | `rendercv`, runs once |
 | `services/linki` | Add-on for the separate Linki app. Linki's licence does not allow selling it | `docker-compose.linki.yml` |
+| `web` | The hosted edition with accounts: Next.js, Neon and Vercel. Shares no code or data with the services. Start with `web/README.md` | Vercel project `ascend` |
 | `product` | Customer guide, licence, start scripts and `package.ps1` | not a service |
 
 The one-shot services have the `batch` profile, so `docker compose up` starts only the autopilot. Each has its own `AGENT.md`.
