@@ -160,6 +160,15 @@ describe.skipIf(!db)("hiring", () => {
     expect(await person.listApplications(asha.id)).toMatchObject([{ stage: "closed", their_stage: null }]);
   });
 
+  it("uses the sign-up name when the profile has none", async () => {
+    const c = await employer("acme");
+    const job = await hire.saveJob(c, JOB);
+    const user = { id: `new-${run}`, email: "new@example.com" };
+    expect(await why(apply.send(user, job))).toContain("Add your name");
+    await apply.send({ ...user, name: "New Person" }, job);
+    expect((await hire.listCandidates(c))[0].shared?.name).toBe("New Person");
+  });
+
   it("does not take applications for closed, ended or own jobs", async () => {
     const c = await employer("acme");
     const job = await hire.saveJob(c, JOB);

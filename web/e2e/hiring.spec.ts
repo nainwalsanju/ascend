@@ -156,6 +156,9 @@ test("a company and a person find each other", async ({ browser }, info) => {
   await expect(ravi.getByText("Taken back.")).toBeVisible();
   await boss.goto(`/hire?view=jobs&job=${encodeURIComponent(jobId)}`);
   await expect(boss.getByText("Nobody yet")).toBeVisible();
+  await boss.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Account" }).click();
+  await expect(boss.getByRole("button", { name: "Delete my account" })).toBeVisible(); // without filling in a job search first
+  await boss.goBack();
   await boss.getByRole("button", { name: "Close job" }).click();
   await expect(boss.getByRole("button", { name: "Open again" })).toBeVisible();
   await db.end();

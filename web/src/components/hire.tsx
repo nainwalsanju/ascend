@@ -37,9 +37,10 @@ const failed = (r: unknown): r is { error: string } => !!r && typeof r === "obje
 const jobLink = (id: string, rest = "") => `?view=jobs&job=${encodeURIComponent(id)}${rest}`;
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
-export function Hire({ initial, actions, demo = false }: { initial: HireState; actions: HireActions; demo?: boolean }) {
+export function Hire({ initial, actions, account, demo = false }: { initial: HireState; actions: HireActions; account?: React.ReactNode; demo?: boolean }) {
   const params = useSearchParams();
-  const view = params.get("view") === "company" ? "company" : "jobs";
+  const asked = params.get("view");
+  const view = asked === "company" || (asked === "account" && account) ? asked : "jobs";
   const [state, setState] = useState(initial);
   const [message, say] = useSay();
   const space = useMemo<HireSpace>(() => ({
@@ -68,12 +69,12 @@ export function Hire({ initial, actions, demo = false }: { initial: HireState; a
       views={[
         { id: "jobs", label: "Jobs", icon: Briefcase, count: waiting, countLabel: "people waiting for an answer" },
         { id: "company", label: "Company", icon: Building2 },
+        ...(account ? [{ id: "account", label: "Account", icon: CircleUser }] : []),
       ]}
       demo={demo ? { text: "This is a demo with a made-up company and made-up people. Nothing is saved or sent.", short: "Demo with made-up people.", href: "/hire", action: "Post your own job" } : undefined}
       other={{ text: "Looking for work yourself?", href: demo ? "/demo" : "/app", action: "Find jobs" }}
     >
-      {!demo && <Link href="/app?view=account" className="btn btn-quiet absolute top-3 right-3 z-20" aria-label="Your account" title="Your account"><CircleUser className="size-5" aria-hidden /></Link>}
-      {view === "company" ? <CompanyView space={space} />
+      {view === "account" ? account : view === "company" ? <CompanyView space={space} />
         : params.get("new") === "1" ? <JobForm key="new" space={space} />
         : job && params.get("edit") === "1" ? <JobForm key={job.id} space={space} job={job} />
         : job ? <JobView key={job.id} space={space} job={job} />
@@ -93,7 +94,7 @@ function JobList({ space: { state } }: { space: HireSpace }) {
   const { company, jobs, candidates } = state;
   return (
     <div className="max-w-4xl px-4 pt-5 pb-16 sm:px-6 lg:px-10">
-      <div className="flex flex-wrap items-center justify-between gap-3 pr-12">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">Your jobs</h1>
         <Link href="?view=jobs&new=1" className="btn btn-main"><Plus className="size-5" aria-hidden />Post a job</Link>
       </div>
@@ -143,7 +144,7 @@ function JobView({ space, job }: { space: HireSpace; job: HireJob }) {
     <div>
       <header className={`border-b border-line px-4 pt-3 sm:px-6 lg:px-10 ${picked ? "hidden lg:block" : ""}`}>
         <Link href="?view=jobs" className="btn btn-quiet -ml-3"><ChevronLeft className="size-5" aria-hidden />All jobs</Link>
-        <div className="mt-1 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 lg:pr-12">
+        <div className="mt-1 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div>
             <h1 className="text-3xl">{job.title}</h1>
             <p className="mt-1 text-stone">{job.city}, {countryName(job.country)}. {pay(job.pay_period === "month" ? { ...job, pay_min: job.pay_min * 12, pay_max: job.pay_max * 12 } : job)}. <Status job={job} waiting={company.status !== "approved"} /></p>

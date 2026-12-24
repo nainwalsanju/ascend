@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Account } from "@/components/account";
 import { Hire } from "@/components/hire";
 import { NewCompany } from "@/components/hire-company";
 import { requireUser } from "@/lib/auth";
@@ -16,7 +17,7 @@ async function Home() {
   let company = await companyOf(user.id);
   if (!company) return <NewCompany email={user.email} />;
   if (await settle(company)) company = (await companyOf(user.id)) ?? company; // paid, but closed the tab before coming back
-  return <Hire initial={await loadHire(company)} actions={actions} />;
+  return <Hire initial={await loadHire(company)} actions={actions} account={<Account email={user.email} owner={null} review={null} />} />;
 }
 
 export default function Page() {

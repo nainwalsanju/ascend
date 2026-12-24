@@ -9,16 +9,18 @@ import type { Question } from "./types";
 
 /** Applying to jobs posted on Ascend, and answering companies that asked. The person sees exactly what goes out before it does. */
 
+/** The name given at sign-up is used until the profile has one. */
+type Applicant = { id: string; email: string; name?: string };
 type Job = { id: string; company_id: string; company: string; countries: string[]; questions: string[] };
 const OPEN = "j.company_id is not null and j.live and j.closed_at is null and j.expires_at > now()";
 const PER_DAY = 40;
 
 /** What this company would receive now. Pay, eligibility answers and anything else in the profile stay private. */
-async function details(user: { id: string; email: string }): Promise<Shared> {
+async function details(user: Applicant): Promise<Shared> {
   const { facts, skills } = await getPerson(user.id);
   const [file] = await query<{ name: string }>("select name from resume_files where user_id = $1", [user.id]);
   return {
-    name: [facts.first_name, facts.last_name].filter(Boolean).join(" "), email: facts.email || user.email, phone: facts.phone ?? "", city: facts.city ?? "",
+    name: [facts.first_name, facts.last_name].filter(Boolean).join(" ") || (user.name ?? "").trim(), email: facts.email || user.email, phone: facts.phone ?? "", city: facts.city ?? "",
     country: facts.country ? COUNTRIES[facts.country].name : "", links: [facts.linkedin, facts.github, facts.website].filter((l): l is string => !!l),
     title: facts.current_title ?? "", company: facts.current_company ?? "", years: facts.years ?? "", notice: facts.notice ?? "", skills, resume: file?.name ?? "", answers: [], message: "",
   };
@@ -26,7 +28,7 @@ async function details(user: { id: string; email: string }): Promise<Shared> {
 
 export type Preview = { shared: Shared; questions: Question[]; sent: boolean };
 
-export async function preview(user: { id: string; email: string }, jobId: string): Promise<Preview | null> {
+export async function preview(user: Applicant, jobId: string): Promise<Preview | null> {
   const [job] = await query<Job & { sent: boolean }>(
     `select j.id, j.company_id, j.company, j.countries, j.questions, exists (select 1 from candidates x where x.job_id = j.id and x.user_id = $2 and x.stage not in ('invited', 'declined')) as sent
      from jobs j where j.id = $1 and ${OPEN}`,
@@ -39,7 +41,7 @@ export async function preview(user: { id: string; email: string }, jobId: string
 }
 
 /** Sends the application, or says yes to an invitation. Both share the same details, read from the profile here and not from the browser. */
-export async function send(user: { id: string; email: string }, jobId: string, answers: Record<string, unknown> = {}, message: unknown = ""): Promise<void> {
+export async function send(user: Applicant, jobId: string, answers: Record<string, unknown> = {}, message: unknown = ""): Promise<void> {
   const shared = await details(user);
   if (!shared.name) throw new Refused("Add your name in your profile first, so the company knows who you are.");
   await transaction(async (q) => {
