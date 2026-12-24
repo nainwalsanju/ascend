@@ -25,7 +25,7 @@ npx tsx --env-file=.env.local scripts/scan.mts               # fill the job list
 npm run dev
 ```
 
-Without the two `NEON_AUTH_` settings, the front page and the demo work but signing in does not.
+Without the two `NEON_AUTH_` settings, the front page and the demo work but signing in does not. The live database refuses sign-ins from localhost, so make a Neon branch for development, turn on "Allow Localhost" there, and use its settings.
 
 ## Check a change
 
