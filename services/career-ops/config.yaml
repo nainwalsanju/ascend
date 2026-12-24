@@ -1,0 +1,120 @@
+# Career-Ops Scanner Configuration — AI Infrastructure, Agentic Systems & High-Comp Backend
+
+filters:
+  min_base_salary: 100000
+  target_max_salary: 350000
+  min_inr_lpa: 35
+  currency: "USD"
+  preferred_locations:
+    - "Remote"
+    - "Anywhere"
+    - "Global"
+    - "India"
+    - "Bengaluru"
+    - "Bangalore"
+    - "Gurugram"
+    - "Noida"
+    - "Delhi"
+    - "Hyderabad"
+    - "Pune"
+    - "United States"
+    - "San Francisco"
+    - "New York"
+    - "Seattle"
+  target_roles:
+    - "AI Infrastructure Engineer"
+    - "AI Platform Engineer"
+    - "Agent Platform Engineer"
+    - "Agentic Systems Engineer"
+    - "Senior AI Engineer"
+    - "Staff AI Engineer"
+    - "Senior Backend Engineer"
+    - "Staff Backend Engineer"
+    - "Distributed Systems Engineer"
+    - "Platform & FinOps Engineer"
+    - "Senior Software Engineer"
+    - "Staff Software Engineer"
+    - "Principal Software Engineer"
+
+scoring_weights:
+  compensation: 0.30
+  tech_stack_match: 0.40
+  tier1_prestige: 0.15
+  location_flexibility: 0.15
+
+high_signal_boards:
+  greenhouse:
+    - "togetherai"
+    - "anthropic"
+    - "databricks"
+    - "coinbase"
+    - "stripe"
+    - "rubrik"
+    - "zscaler"
+    - "twilio"
+    - "purestorage"
+    - "singlestore"
+    - "yugabyte"
+    - "newrelic"
+    - "gleanwork"
+    - "turing"
+    - "gitlab"
+    - "vercel"
+    - "scaleai"
+    - "kenn"
+    - "grafanalabs"
+    - "figma"
+    # India-heavy engineering boards, verified 2026-12-08
+    - "druva"
+    - "elastic"
+    - "mongodb"
+    - "okta"
+    - "fivetran"
+    - "sumologic"
+    - "nebius"
+    # India AI / backend boards, verified 2026-12-09 (postman and harness removed: boards return 404)
+    - "highradius"
+    - "netradyne"
+    - "tenstorrent"
+    - "hackerrank"
+    - "glance"
+    - "observeai"
+    - "commvault"
+  ashby:
+    - "openai"
+    - "supabase"
+    - "zapier"
+    - "Railway"
+    - "kong"
+    - "composio"
+    - "baseten"
+    - "fireworks"
+    - "perplexity"
+    - "cohere"
+    - "anyscale"
+    - "render"
+    - "notion"
+    - "ramp"
+    - "linear"
+    - "replit"
+    - "vClusterLabs"
+    - "tessera-labs"
+    - "level-ai"
+    - "polygon-labs"
+    - "code-metal"
+    - "shiftkey"
+    - "oneapp"
+    - "langchain"
+    - "modal"
+    - "e2b"
+    - "temporal"
+    - "posthog"
+    # India-based AI / SaaS, verified 2026-12-08
+    - "sarvam"
+    - "spotdraft"
+    - "atlan"
+    - "harvey"  # verified 2026-12-09 (browserbase removed: board returns 404)
+  lever:
+    # verified 2026-12-09 (kubecost and wandb removed: boards return 404)
+    - "zeta"
+    - "meesho"

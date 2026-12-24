@@ -1,0 +1,83 @@
+# ==============================================================================
+# Ascend — End-to-End Test Stack
+#
+# Runs the complete pipeline against an isolated .e2e/ sandbox so the real
+# tracker DB, resume output, and outreach history are never touched.
+#
+# Email delivery is hard-disabled: SMTP/Resend credentials are blank and
+# AUTO_SELF_DIGEST is false, so the outreach phase only drafts.
+#
+# Usage:  .\run_e2e.ps1
+# ==============================================================================
+
+name: ascend-e2e
+
+services:
+  rendercv-e2e:
+    build:
+      context: ./services/rendercv
+      dockerfile: Dockerfile
+    image: ascend-rendercv:latest
+    volumes:
+      - ./.e2e/resume:/work
+    working_dir: /work
+    command: ["render", "master_resume.yaml"]
+
+  resume-matcher-e2e:
+    build:
+      context: ./services/resume-matcher
+      dockerfile: Dockerfile
+    image: ascend-resume-matcher:latest
+    volumes:
+      - ./.e2e/resume:/app/data/resumes
+      - ./.e2e/jobs:/app/data/jobs
+      - ./.e2e/resume/reports:/app/data/reports
+    environment:
+      GEMINI_API_KEY: ""
+      GEMINI_MODEL: ""
+      OPENAI_COMPAT_BASE_URL: ""
+      OPENAI_COMPAT_API_KEY: ""
+      OPENAI_COMPAT_MODEL: ""
+      OLLAMA_BASE_URL: ""
+      OLLAMA_MODEL: ""
+    command: ["python", "matcher.py"]
+
+  career-ops-e2e:
+    build:
+      context: ./services/career-ops
+      dockerfile: Dockerfile
+    image: ascend-ops:latest
+    volumes:
+      - ./.e2e/tracker:/app/data
+    environment:
+      MIN_BASE_SALARY: "100000"
+      TARGET_MAX_SALARY: "350000"
+    command: ["python", "pipeline.py"]
+
+  dashboard-e2e:
+    build:
+      context: ./services/outreach-engine
+      dockerfile: Dockerfile
+    image: ascend-outreach-engine:latest
+    volumes:
+      - ./.e2e/tracker:/app/data
+      - ./.e2e/resume:/app/resume
+    ports:
+      - "18085:8085"
+    environment:
+      DB_PATH: /app/data/career_tracker.db
+      REPORTS_DIR: /app/data/reports
+      RESUMES_DIR: /app/resume
+      GEMINI_API_KEY: ""
+      GEMINI_MODEL: ""
+      SMTP_HOST: ""
+      SMTP_PORT: ""
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      RESEND_API_KEY: ""
+      RESEND_FROM_EMAIL: ""
+      DAILY_OUTREACH_LIMIT: "15"
+      DIGEST_TO_EMAIL: ""
+      AUTO_SELF_DIGEST: "false"
+      TRACKING_BASE_URL: http://127.0.0.1:18085
+    command: ["python", "pipeline.py", "--serve"]

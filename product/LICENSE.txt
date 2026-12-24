@@ -1,0 +1,23 @@
+ASCEND LICENCE
+
+Copyright (c) __YEAR__ __SELLER__. All rights reserved.
+
+1. What you get. When you buy Ascend, __SELLER__ gives you a personal, non-transferable licence to install and use
+   it for your own job search, on any computers you own. You may change the code for your own use.
+
+2. What is not allowed. You may not sell, share, publish, sublicense or host Ascend, or a changed version of it, for
+   anyone else.
+
+3. Your responsibilities. You decide where to apply and you approve what is sent. You are responsible for every
+   answer being true, and for following the terms of the employers, careers sites, email and AI services you use.
+
+4. No promises about results. Ascend is provided "as is", without warranty of any kind. It does not guarantee
+   interviews, offers, or that any site will accept an application.
+
+5. Limit of liability. To the extent the law allows, __SELLER__ is not liable for indirect or consequential loss, and
+   total liability is limited to the price you paid. Nothing here removes rights that the law does not let you waive.
+
+6. Ending. This licence ends if you break it. You must then delete your copies.
+
+7. Third-party software. Parts of Ascend come from open-source projects under their own licences, listed in
+   THIRD-PARTY-NOTICES.md. Those licences apply to those parts.

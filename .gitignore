@@ -1,0 +1,71 @@
+# Secrets & Credentials
+.env
+*.secret_key
+
+# External Upstream Cloned Repositories
+services/*/upstream/
+upstream/
+
+# Personal Resumes & Outputs (Keep strictly local)
+resume/master_resume.yaml
+resume/*.pdf
+resume/**/*.pdf
+resume/rendercv_output/
+resume/reports/
+resume/uploaded/
+
+# Built customer packages
+dist/
+
+# Personal Handbooks & Candidate Notes
+docs/
+
+# Local Application Reports & Telemetry Logs (the whole folder: the database, its backups, passwords and keys)
+tracker/
+tracker/reports/
+tracker/linki_data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python build & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# End-to-end test sandbox (isolated resume, jobs, tracker)
+.e2e/
+
+# Testing & Lint caches
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Local act CI secrets & envs
+.secrets
+.secrets.*
+.env.ci
+
+
+# Local runtime tracker artifacts and Revyl session state
+*.db-journal
+.revyl/
+tracker/discovered_jobs.json
+tracker/evidence/

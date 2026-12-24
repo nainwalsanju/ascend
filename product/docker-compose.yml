@@ -1,0 +1,25 @@
+# Ascend. Start it with start.cmd (Windows) or `sh start.sh` (macOS, Linux). Everything it stores is in ./data
+services:
+  ascend:
+    build: .
+    image: ascend:__VERSION__
+    container_name: ascend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8085:8085"   # this computer only: Ascend can send applications and read your job mail
+    volumes:
+      - ./data:/app/data
+      - browser-profile:/app/data/browser-profile
+    shm_size: 512m
+    mem_limit: 1600m
+    environment:
+      - DB_PATH=/app/data/career_tracker.db
+      - DATA_DIR=/app/data
+      - REPORTS_DIR=/app/data/reports
+      - RESUMES_DIR=/app/data/resume
+      - CAREER_OPS_DIR=/app/career-ops
+      - OUTREACH_ENABLED=0
+      - LLM_CHAIN=        # chosen in Setup, step 3
+
+volumes:
+  browser-profile:

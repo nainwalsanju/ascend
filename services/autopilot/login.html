@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ascend: sign in</title>
+<style>
+  :root { --bg:#f6f7fb; --panel:#fff; --border:#c9cfde; --text:#141a2b; --muted:#5d6782; --accent:#2f5bea; --on-accent:#fff; --err:#b3243f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1220; --panel:#151c2f; --border:#3a4666; --text:#e8ecf7; --muted:#9aa6c3; --accent:#7c9cff; --on-accent:#0d1220; --err:#ff7a90; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; background:var(--bg); color:var(--text);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  form { width:min(380px,100%); background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 16px; color:var(--muted); font-size:13.5px; }
+  label { display:block; font-size:13px; margin-bottom:12px; }
+  input { width:100%; margin-top:4px; padding:10px; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:8px; }
+  button { width:100%; padding:10px; font:inherit; font-weight:600; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); cursor:pointer; }
+  button:disabled { opacity:.6; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #err { color:var(--err); font-size:13.5px; min-height:1.5em; margin:10px 0 0; }
+</style>
+</head>
+<body>
+<form id="f" data-mode="{{MODE}}">
+  <h1 id="h">Sign in to Ascend</h1>
+  <p id="p">Enter the password you created for this dashboard.</p>
+  <label>Password<input id="pw" type="password" required minlength="8" autocomplete="current-password" autofocus /></label>
+  <label id="again" hidden>Same password again<input id="pw2" type="password" autocomplete="new-password" /></label>
+  <button id="go">Sign in</button>
+  <p id="err" role="alert"></p>
+</form>
+<script>
+const $ = id => document.getElementById(id), f = $("f"), create = f.dataset.mode === "create";
+if (create) {
+  $("h").textContent = "Create your password";
+  $("p").textContent = "Ascend can send job applications and read your job mail, so it is locked with a password. Use at least 8 characters.";
+  $("go").textContent = "Create password"; $("again").hidden = false; $("pw2").required = true; $("pw").autocomplete = "new-password";
+}
+f.onsubmit = async e => {
+  e.preventDefault(); $("err").textContent = "";
+  if (create && $("pw").value !== $("pw2").value) { $("err").textContent = "The two passwords are different."; return; }
+  $("go").disabled = true;
+  try {
+    const r = await fetch("/api/ap/auth/" + (create ? "create" : "login"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) });
+    if (r.ok) return location.replace("/");
+    const d = await r.json().catch(() => ({}));
+    $("err").textContent = typeof d.detail === "string" ? d.detail : "Could not sign in.";
+    if (r.status === 409) location.reload();
+  } catch (_) { $("err").textContent = "Ascend is not reachable. Is it running?"; }
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>

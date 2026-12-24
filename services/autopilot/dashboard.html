@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ascend Action Center</title>
+<style>
+  :root {
+    --bg:#f6f7fb; --panel:#ffffff; --panel2:#f0f2f8; --border:#dde1ec; --text:#141a2b; --muted:#5d6782;
+    --accent:#2f5bea; --on-accent:#fff; --accent-soft:#e7edff; --ok:#14804a; --ok-soft:#e3f5ea; --warn:#8f4f00; --warn-soft:#fff2df;
+    --err:#c4314b; --err-soft:#fde8ec; --shadow:0 1px 2px rgba(20,26,43,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#0d1220; --panel:#151c2f; --panel2:#1b2439; --border:#29334d; --text:#e8ecf7; --muted:#9aa6c3;
+      --accent:#7c9cff; --on-accent:#0d1220; --accent-soft:#1f2b4f; --ok:#4fd18b; --ok-soft:#163626; --warn:#f2b45a; --warn-soft:#3a2a12;
+      --err:#ff7a90; --err-soft:#3b1a22; --shadow:none;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  a { color:var(--accent); }
+  .wrap { max-width:1180px; margin:0 auto; padding:18px 16px 60px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  h1 { font-size:20px; margin:0; letter-spacing:-.01em; }
+  h2 { font-size:15px; margin:22px 0 10px; display:flex; align-items:center; gap:8px; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .count { background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; }
+  .count.zero { background:var(--panel2); color:var(--muted); }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 4px; border-bottom:1px solid var(--border); }
+  nav button { border:0; background:none; color:var(--muted); padding:9px 12px; font:inherit; cursor:pointer; border-bottom:2px solid transparent; }
+  nav button.active { color:var(--text); border-bottom-color:var(--accent); font-weight:600; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px; }
+  .kpi { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px; box-shadow:var(--shadow); cursor:default; }
+  .kpi .v { font-size:22px; font-weight:700; }
+  .kpi .l { font-size:12px; color:var(--muted); }
+  .kpi.hot .v { color:var(--err); }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; box-shadow:var(--shadow); }
+  .card .top { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .title { font-weight:600; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .btn { border:1px solid var(--border); background:var(--panel2); color:var(--text); border-radius:7px; padding:5px 11px; font:inherit; font-size:12.5px; cursor:pointer; text-decoration:none; display:inline-block; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .btn.ok { background:var(--ok-soft); border-color:var(--ok); color:var(--ok); }
+  .btn.danger { background:var(--err-soft); border-color:var(--err); color:var(--err); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .badge { display:inline-block; font-size:11.5px; font-weight:600; border-radius:999px; padding:1px 8px; background:var(--panel2); color:var(--muted); }
+  .b-INTERVIEW,.b-OFFER,.b-SUBMITTED,.b-READY,.b-APPROVED { background:var(--ok-soft); color:var(--ok); }
+  .b-ASSESSMENT,.b-NEEDS_INPUT,.b-QUEUED,.b-SUBMITTING { background:var(--warn-soft); color:var(--warn); }
+  .b-REJECTION,.b-NEEDS_MANUAL,.b-FAILED { background:var(--err-soft); color:var(--err); }
+  .snippet { white-space:pre-wrap; font-size:13px; color:var(--muted); margin-top:6px; max-height:7.5em; overflow:hidden; }
+  input, select, textarea { font:inherit; font-size:13px; color:var(--text); background:var(--panel); border:1px solid var(--border); border-radius:7px; padding:6px 8px; }
+  input[type=text], input[type=password], select, textarea { width:100%; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .step h2 { margin:0 0 4px; }
+  .choice { display:flex; gap:8px; align-items:flex-start; padding:6px 0; cursor:pointer; }
+  .choice input { margin-top:3px; flex:none; }
+  .indent { margin:2px 0 8px 24px; }
+  textarea { min-height:90px; }
+  .checks { display:flex; flex-direction:column; gap:4px; border:1px solid var(--border); border-radius:7px; padding:8px 10px; background:var(--panel); }
+  .check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.4; cursor:pointer; }
+  .check input { margin-top:3px; flex:none; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 16px; }
+  label.f { display:block; font-size:12.5px; color:var(--muted); }
+  label.f.missing { color:var(--warn); font-weight:600; }
+  .empty { color:var(--muted); background:var(--panel); border:1px dashed var(--border); border-radius:10px; padding:14px; text-align:center; }
+  table { width:100%; border-collapse:collapse; font-size:13px; background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; background:var(--panel2); }
+  .tablewrap { overflow-x:auto; }
+  .banner { background:var(--warn-soft); color:var(--warn); border:1px solid var(--warn); border-radius:10px; padding:10px 12px; margin-top:14px; }
+  .switch { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; padding:5px 11px; background:var(--panel); color:var(--muted); font:inherit; font-size:12.5px; cursor:pointer; }
+  .seg button.on { background:var(--accent); color:var(--on-accent); }
+  dialog { border:1px solid var(--border); border-radius:12px; background:var(--panel); color:var(--text); width:min(860px, 96vw); max-height:90vh; padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .dlg-head { position:sticky; top:0; background:var(--panel); padding:12px 16px; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; z-index:1; }
+  #dlgTitle { min-width:0; flex:1 1 240px; overflow-wrap:anywhere; }
+  .dlg-body { padding:12px 16px; }
+  .q { border-bottom:1px solid var(--border); padding:9px 0; }
+  .q.open { background:var(--warn-soft); margin:0 -16px; padding:9px 16px; }
+  .src { font-size:11px; color:var(--muted); }
+  .shots img { max-width:100%; border:1px solid var(--border); border-radius:8px; margin-top:8px; }
+  .toast { position:fixed; right:16px; bottom:16px; background:var(--text); color:var(--bg); padding:9px 14px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:420px; }
+  .toast.show { opacity:.95; }
+  .hidden { display:none; }
+  @media (max-width:600px) { .kpi .v { font-size:18px; } h1 { font-size:17px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ascend Action Center</h1>
+      <div class="muted" id="sub">Finds jobs, fills applications, tracks replies. This page shows only what needs you.</div>
+    </div>
+    <div class="switch">
+      <span class="muted">Mode</span>
+      <div class="seg" id="modeSeg" role="group" aria-label="Apply mode">
+        <button data-mode="review" aria-pressed="false" title="You approve each application before it is sent">Review</button>
+        <button data-mode="auto" aria-pressed="false" title="Ready applications are sent automatically, up to the daily limit">Auto</button>
+      </div>
+      <button class="btn" id="pauseBtn">Pause</button>
+      <a class="btn {{OUTREACH}}" href="/classic" title="Previous dashboard: outreach, contacts, Linki export">Outreach</a>
+      <button class="btn" id="signOut">Sign out</button>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+  <div id="profileBanner" class="banner hidden"></div>
+
+  <nav id="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tb-now" aria-controls="tab-now" aria-selected="true" data-tab="now" class="active">Needs you</button>
+    <button role="tab" id="tb-pipeline" aria-controls="tab-pipeline" aria-selected="false" data-tab="pipeline">Pipeline</button>
+    <button role="tab" id="tb-jobs" aria-controls="tab-jobs" aria-selected="false" data-tab="jobs">Find jobs</button>
+    <button role="tab" id="tb-profile" aria-controls="tab-profile" aria-selected="false" data-tab="profile">Profile &amp; answers</button>
+    <button role="tab" id="tb-settings" aria-controls="tab-settings" aria-selected="false" data-tab="settings">Settings &amp; activity</button>
+    <button role="tab" id="tb-setup" aria-controls="tab-setup" aria-selected="false" data-tab="setup">Setup</button>
+  </nav>
+
+  <section id="tab-now" role="tabpanel" aria-labelledby="tb-now">
+    <h2>Replies waiting for you <span class="count" id="c-replies">0</span></h2>
+    <div id="replies"></div>
+    <h2>Questions only you can answer <span class="count" id="c-questions">0</span></h2>
+    <div class="muted" style="margin-bottom:8px">Answer once; the answer is saved and reused for every application that asks the same question.</div>
+    <div id="questions"></div>
+    <h2>Ready to send <span class="count" id="c-ready">0</span></h2>
+    <div id="ready"></div>
+    <h2>Finish by hand <span class="count" id="c-manual">0</span></h2>
+    <div class="muted" style="margin-bottom:8px">Captcha, an unusual form, or an unclear result. Open the form, paste the answers, submit, then mark it submitted.</div>
+    <div id="manual"></div>
+  </section>
+
+  <section id="tab-pipeline" class="hidden" role="tabpanel" aria-labelledby="tb-pipeline">
+    <div class="row" style="margin-top:14px">
+      <select id="pipeFilter" style="width:auto" aria-label="Filter by state">
+        <option value="">All states</option>
+      </select>
+      <button class="btn" id="pipeRefresh">Refresh</button>
+    </div>
+    <div class="kpis" id="crm"></div>
+    <div class="tablewrap" style="margin-top:12px"><table id="pipeTable"></table></div>
+  </section>
+
+  <section id="tab-jobs" class="hidden" role="tabpanel" aria-labelledby="tb-jobs">
+    <div class="row" style="margin-top:14px">
+      <input type="text" id="jobQ" aria-label="Search jobs" placeholder="Search title, company or location (e.g. platform, india, remote)" style="max-width:420px" />
+      <button class="btn" id="jobSearch">Search</button>
+      <button class="btn primary" data-run="cycle">Scan for new jobs now</button>
+    </div>
+    <div class="muted" style="margin-top:6px">Jobs the autopilot has not queued. Queue one to prepare its application (eligibility checks are skipped when you add it yourself).</div>
+    <div class="tablewrap" style="margin-top:10px"><table id="jobsTable"></table></div>
+  </section>
+
+  <section id="tab-profile" class="hidden" role="tabpanel" aria-labelledby="tb-profile">
+    <h2>Your profile</h2>
+    <div class="muted">Facts from your resume are filled in. Items in <b style="color:var(--warn)">orange</b> are legal or personal answers; they are only used after you save them.</div>
+    <div id="profileForm" style="margin-top:10px"></div>
+    <div class="row"><button class="btn" id="useSuggestions" title="Copies each suggestion into its empty box so you can review it before saving">Fill empty items with suggestions</button>
+      <button class="btn primary" id="saveProfile">Save profile</button><span class="muted" id="resumeInfo"></span></div>
+    <h2>Saved answers</h2>
+    <div class="muted" style="margin-bottom:8px">Reused whenever a form asks the same question.</div>
+    <div class="tablewrap"><table id="bankTable"></table></div>
+  </section>
+
+  <section id="tab-settings" class="hidden" role="tabpanel" aria-labelledby="tb-settings">
+    <h2>Autopilot settings</h2>
+    <div class="grid2" id="settingsForm"></div>
+    <div class="row"><button class="btn primary" id="saveSettings">Save settings</button></div>
+    <h2>Dashboard password</h2>
+    <form class="grid2" id="pwForm">
+      <label class="f">Current password<input type="password" id="pwCur" required autocomplete="current-password" /></label>
+      <label class="f">New password (at least 8 characters)<input type="password" id="pwNew" required minlength="8" autocomplete="new-password" /></label>
+      <div><button class="btn" id="pwSave">Change password</button> <span class="muted">Signs out every other device.</span></div>
+    </form>
+    <h2>Run now</h2>
+    <div class="row">
+      <button class="btn" data-run="cycle">Full cycle (scan, screen, prepare)</button>
+      <button class="btn" data-run="triage">Screen jobs</button>
+      <button class="btn" data-run="prepare">Prepare applications</button>
+      <button class="btn" data-run="inbox">Sync inbox</button>
+      <button class="btn" data-run="submit">Send next approved</button>
+    </div>
+    <div class="muted" id="taskStatus" style="margin-top:8px"></div>
+    <h2>Activity</h2>
+    <div class="tablewrap"><table id="events"></table></div>
+  </section>
+
+  <section id="tab-setup" class="hidden" role="tabpanel" aria-labelledby="tb-setup">
+    <p class="muted" style="margin:14px 0">Steps 1 to 3 are needed before Ascend screens jobs for you. In Review mode, which is how Ascend starts, nothing is sent to an employer until you approve it.</p>
+    <div class="card step">
+      <h2>1. Your resume <span class="badge" id="sd-resume"></span></h2>
+      <div class="muted">A normal PDF with selectable text. This exact file, with this file name, is attached to your applications.</div>
+      <div class="row"><input type="file" id="suPdf" accept="application/pdf,.pdf" aria-label="Resume PDF" /><button class="btn primary" id="suUpload">Upload</button></div>
+      <div class="muted" id="suResume" style="margin-top:6px"></div>
+    </div>
+    <div class="card step">
+      <h2>2. About you <span class="badge" id="sd-about"></span></h2>
+      <div class="muted">Every application form asks for these. Check what was read from your resume.</div>
+      <div class="grid2" id="suAbout" style="margin-top:8px"></div>
+      <div class="muted" id="suCountry" style="color:var(--warn);margin-top:6px" role="status"></div>
+      <div class="row"><button class="btn primary" id="suAboutSave">Save</button></div>
+    </div>
+    <div class="card step">
+      <h2>3. AI <span class="badge" id="sd-ai"></span></h2>
+      <div class="muted">Reads job descriptions, scores how well you fit and drafts answers from your resume. Your name, email, phone and links are removed from the resume first; the rest of its text is sent to the AI you choose.</div>
+      <div id="suAi" style="margin-top:8px">
+        <label class="choice"><input type="radio" name="ai" value="gemini" /><span><b>Google Gemini, your own key</b> (recommended). Free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. On Google's free tier your text may be used to improve their products; a paid key avoids that.</span></label>
+        <div class="indent" data-ai="gemini"><label class="f">Gemini API key<input type="password" data-conn="GEMINI_API_KEY" autocomplete="off" /></label></div>
+        <label class="choice"><input type="radio" name="ai" value="openai_compat" /><span><b>Another AI service or your own server</b>. Anything with an OpenAI-style address.</span></label>
+        <div class="indent grid2" data-ai="openai_compat">
+          <label class="f">Address<input type="text" data-conn="OPENAI_COMPAT_BASE_URL" placeholder="https://openrouter.ai/api/v1" /></label>
+          <label class="f">Model<input type="text" data-conn="OPENAI_COMPAT_MODEL" /></label>
+          <label class="f">API key<input type="password" data-conn="OPENAI_COMPAT_API_KEY" autocomplete="off" /></label></div>
+        <label class="choice"><input type="radio" name="ai" value="kilo" /><span><b>Shared free AI, no key</b>. Slow and sometimes unavailable. The companies behind it may keep what you send and train on it.</span></label>
+      </div>
+      <div class="row"><button class="btn primary" id="suAiSave">Save and test</button><span class="muted" id="suAiMsg" role="status"></span></div>
+    </div>
+    <div class="card step">
+      <h2>4. Mailbox (optional) <span class="badge" id="sd-mail"></span></h2>
+      <div class="muted">Finds interview invites and rejections, and reads the one-time codes some application forms email you. Read-only. In Gmail, turn on 2-step verification and create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a>; never use your normal password here.</div>
+      <div class="grid2" style="margin-top:8px">
+        <label class="f">Email address<input type="text" inputmode="email" data-conn="SMTP_USER" autocomplete="off" /></label>
+        <label class="f">App password<input type="password" data-conn="SMTP_PASS" autocomplete="off" /></label>
+        <label class="f">Mail server<input type="text" data-conn="IMAP_HOST" placeholder="imap.gmail.com" /></label></div>
+      <div class="row"><button class="btn primary" id="suMailSave">Save and test</button><span class="muted" id="suMailMsg" role="status"></span></div>
+    </div>
+    <div class="card step">
+      <h2>5. First scan <span class="badge" id="sd-scan"></span></h2>
+      <div class="muted">Takes 10 to 30 minutes. Meanwhile, fill the orange items under <a href="#" id="suProfile">Profile &amp; answers</a> (work authorization, notice period, salary). Ascend never guesses those.</div>
+      <div class="row"><button class="btn primary" data-run="cycle" id="suScan">Scan for jobs now</button></div>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg-head"><div id="dlgTitle"></div><button class="btn" onclick="dlg.close()">Close</button></div><div class="dlg-body" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+const dlg = $("#dlg");
+let SUMMARY = null;
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); }
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
+    body: opts.body && typeof opts.body !== "string" ? JSON.stringify(opts.body) : opts.body });
+  if (res.status === 401) { location.href = "/login"; throw new Error("Please sign in again"); }
+  let data = null; try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error((data && (data.detail || data.message)) || res.statusText);
+  return data;
+}
+const post = (p, body) => api(p, { method: "POST", body: body || {} });
+// Runs an async button action once: blocks double clicks and shows errors instead of failing silently.
+async function busy(b, fn) {
+  if (b && b.disabled) return;
+  if (b) b.disabled = true;
+  try { return await fn(); } catch (err) { toast(err.message); } finally { if (b) b.disabled = false; }
+}
+const SEND_WARNING = "This sends a real application to the employer. It cannot be undone. Send it?";
+const ago = iso => { if (!iso) return ""; const d = (Date.now() - new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z")) / 1000;
+  if (d < 90) return "just now"; if (d < 5400) return Math.round(d / 60) + " min ago"; if (d < 129600) return Math.round(d / 3600) + " h ago"; return Math.round(d / 86400) + " d ago"; };
+const enc = encodeURIComponent;
+
+// ---------------------------------------------------------------- summary
+async function loadSummary() {
+  const s = SUMMARY = await api("/api/ap/summary");
+  const n = s.needs_you, q = s.queue, st = s.settings;
+  const k = [
+    ["Replies to answer", n.replies, n.replies > 0],
+    ["Questions for you", n.questions, n.questions > 0],
+    [st.apply_mode === "review" ? "Ready to approve" : "Ready (auto)", q.READY, st.apply_mode === "review" && q.READY > 0],
+    ["Finish by hand", n.manual, n.manual > 0],
+    ["Sent today", `${s.submitted_today}/${st.daily_apply_limit}`, false],
+    ["Submitted total", q.SUBMITTED, false],
+    ["Interviews", (s.crm.INTERVIEWING || 0) + (s.crm.OFFER || 0), false],
+  ];
+  $("#kpis").innerHTML = k.map(([l, v, hot]) => `<div class="kpi ${hot ? "hot" : ""}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+  $$("#modeSeg button").forEach(b => { const on = b.dataset.mode === st.apply_mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  $("#pauseBtn").textContent = st.paused === "1" ? "Resume autopilot" : "Pause autopilot";
+  $("#pauseBtn").className = "btn " + (st.paused === "1" ? "danger" : "");
+  const pb = $("#profileBanner");
+  if (!s.setup_ready) {
+    pb.classList.remove("hidden");
+    pb.innerHTML = `<b>Setup is not finished.</b> Ascend screens jobs once it has your resume, contact details and an AI. <a href="#" onclick="showTab('setup');return false">Open setup</a>`;
+  } else if (s.missing_profile.length) {
+    pb.classList.remove("hidden");
+    pb.innerHTML = `<b>Fill ${s.missing_profile.length} profile answers once</b> so applications stop waiting on them: ${esc(s.missing_profile.slice(0, 6).join(", "))}${s.missing_profile.length > 6 ? "…" : ""}. <a href="#" onclick="showTab('profile');return false">Open profile</a>`;
+  } else pb.classList.add("hidden");
+  const llm = s.llm.last && s.llm.last.provider ? `AI: ${s.llm.last.provider} (${s.llm.last.model})` : s.llm.chain.length ? "AI: " + s.llm.chain.join(" → ") : "no AI chosen yet";
+  const sync = !s.mail_ready ? " · no mailbox connected" : st.inbox_last_sync ? ` · inbox synced ${ago(st.inbox_last_sync)}` : " · inbox not synced yet";
+  $("#sub").textContent = `${s.jobs_total} jobs tracked · ${llm}${sync}${st.paused === "1" ? " · PAUSED" : ""}`;
+  setCount("c-replies", n.replies); setCount("c-questions", n.questions); setCount("c-manual", n.manual);
+}
+function setCount(id, v) { const el = $("#" + id); el.textContent = v; el.classList.toggle("zero", !v); }
+
+// ---------------------------------------------------------------- needs you
+async function loadReplies() {
+  const rows = await api("/api/ap/inbox?filter=needs_reply");
+  setCount("c-replies", rows.length);
+  $("#replies").innerHTML = rows.length ? rows.map(m => `
+    <div class="card" data-msg="${esc(m.msg_id)}">
+      <div class="top"><div><span class="badge b-${esc(m.category)}">${esc(m.category)}</span>
+        <span class="title"> ${esc(m.company || m.from_name || m.from_addr)}</span> <span class="muted">· ${esc(m.subject)}</span></div>
+        <span class="muted">${esc(m.from_name)} &lt;${esc(m.from_addr)}&gt; · ${ago(m.received_at)}</span></div>
+      <div class="snippet">${esc((m.snippet || "").slice(0, 600))}</div>
+      <div class="draft ${m.suggested_reply ? "" : "hidden"}"><textarea>${esc(m.suggested_reply || "")}</textarea></div>
+      <div class="row">
+        <a class="btn primary" target="_blank" rel="noopener" href="${safeUrl(m.gmail_link)}">Open in Gmail</a>
+        <button class="btn" data-act="draft">Draft a reply</button>
+        <button class="btn" data-act="copy">Copy draft</button>
+        <button class="btn ok" data-act="done">Done</button>
+      </div>
+    </div>`).join("") : `<div class="empty">No replies waiting. Interview invites, assessments and recruiter questions show up here.</div>`;
+}
+$("#replies").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const card = b.closest(".card"), id = card.dataset.msg;
+  if (b.dataset.act === "done") return busy(b, async () => { await post(`/api/ap/inbox/${enc(id)}/done`); card.remove(); loadSummary().catch(() => {}); });
+  if (b.dataset.act === "draft") { b.disabled = true; b.textContent = "Drafting…";
+    try { const r = await post(`/api/ap/inbox/${enc(id)}/draft`); const d = $(".draft", card); d.classList.remove("hidden"); $("textarea", d).value = r.draft; }
+    catch (err) { toast(err.message); } b.disabled = false; b.textContent = "Draft a reply"; }
+  if (b.dataset.act === "copy") { const t = $(".draft textarea", card); if (t && t.value) { try { await navigator.clipboard.writeText(t.value); toast("Draft copied"); } catch (_) { t.select(); toast("Press Ctrl+C to copy"); } } }
+});
+
+function checkList(opts, attr, chosen, label) {
+  const picked = new Set(chosen || []);
+  return `<div class="checks" role="group" aria-label="${esc(label || "Choose all that apply")}" ${attr}>${opts.map(o => `<label class="check"><input type="checkbox" value="${esc(o)}" ${picked.has(o) ? "checked" : ""} /> <span>${esc(o)}</span></label>`).join("")}</div>`;
+}
+function answerInput(q, name) {
+  const opts = q.options || [], aria = `aria-label="${esc("Answer: " + q.label)}"`;
+  if (q.type === "multiselect" && opts.length) return checkList(opts, `data-name="${esc(name)}"`, [], "Answer: " + q.label);
+  if ((q.type === "select" || q.type === "boolean") && (opts.length || q.type === "boolean")) {
+    const list = opts.length ? opts : ["Yes", "No"];
+    return `<select name="${esc(name)}" ${aria}><option value="">Choose…</option>${list.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
+  }
+  if (q.type === "textarea") return `<textarea name="${esc(name)}" ${aria}></textarea>`;
+  return `<input type="text" name="${esc(name)}" ${aria} />`;
+}
+function inputValue(el) {
+  if (el.classList.contains("checks")) return $$("input:checked", el).map(i => i.value);
+  return el.value.trim();
+}
+
+async function loadQuestions() {
+  const qs = await api("/api/ap/questions");
+  setCount("c-questions", qs.filter(q => !q.ai_retry).length);
+  $("#questions").innerHTML = qs.length ? qs.map(q => `
+    <div class="card" data-qkey="${esc(q.qkey)}" data-label="${esc(q.label)}">
+      <div class="top"><div class="title">${esc(q.label)}</div><span class="muted">${q.count} application${q.count > 1 ? "s" : ""}</span></div>
+      ${q.profile_key ? `<div class="muted">Saved to your profile. Forms asked it as: ${esc(q.asked_as.slice(0, 3).map(a => "“" + a + "”").join(", "))}</div>` : ""}
+      ${q.ai_retry ? `<div class="muted">The free AI timed out on this one and retries it automatically every 20 minutes. Answer it only if you want to skip the wait.</div>` : ""}
+      <div class="muted">${esc([...new Map(q.jobs.map(j => [j.job_id, j])).values()].slice(0, 5).map(j => j.company + " · " + j.title).join(" | "))}${q.count > 5 ? " …" : ""}</div>
+      <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:240px">${answerInput(q, "answer")}</div>
+        <button class="btn primary" data-act="save">Save for all</button></div>
+    </div>`).join("") : `<div class="empty">Nothing to answer. New questions from application forms appear here.</div>`;
+}
+$("#questions").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act=save]"); if (!b) return;
+  const card = b.closest(".card"); const el = $("[name=answer], [data-name=answer]", card); const v = inputValue(el);
+  if (!v || (Array.isArray(v) && !v.length)) return toast("Type or choose an answer first");
+  b.disabled = true;
+  try { const r = await post("/api/ap/questions", { qkey: card.dataset.qkey, question: card.dataset.label, answer: v });
+    toast(r.ok ? `Saved. Updated ${r.updated} application(s).` : r.message); await refreshNow(); }
+  catch (err) { toast(err.message); b.disabled = false; }
+});
+
+function jobCard(j, actions) {
+  return `<div class="card" data-job="${esc(j.job_id)}" ${j.submit_clicked_at ? 'data-clicked="1"' : ""}>
+    <div class="top"><div><span class="badge b-${esc(j.state)}">${esc(j.state)}</span> <span class="title">${esc(j.company)} · ${esc(j.title)}</span></div>
+      <span class="muted">${esc(j.location || "")}${j.salary ? " · " + esc(j.salary) : ""} · ${esc(j.ats)}</span></div>
+    <div class="muted" style="margin-top:4px">${j.fit_score ? `Fit ${Number(j.fit_score).toFixed(1)}/5 · ` : ""}${esc(j.fit_reason || j.eligibility || "")}</div>
+    ${j.last_error ? `<div style="color:var(--err);font-size:13px;margin-top:4px">${esc(j.last_error)}</div>` : ""}
+    ${(j.manual_steps || []).length ? `<div class="muted" style="margin-top:4px">You finish part of this form by hand: ${esc(j.manual_steps.join(", "))}. Sending fills everything else, then it moves to Finish by hand.</div>` : ""}
+    <div class="row">${actions}</div></div>`;
+}
+async function loadReady() {
+  const mode = SUMMARY ? SUMMARY.settings.apply_mode : "review";
+  const rows = await api("/api/ap/queue?state=READY,APPROVED,SUBMITTING");
+  setCount("c-ready", rows.length);
+  $("#ready").innerHTML = rows.length ? rows.map(j => jobCard(j, `
+      <button class="btn" data-act="review">Review ${j.answered} answers</button>
+      ${j.state === "READY" ? `<button class="btn primary" data-act="approve">${mode === "auto" ? "Send first" : "Approve"}</button>
+      <button class="btn ok" data-act="submitnow">Approve &amp; send now</button>` : `<span class="muted">${j.state === "SUBMITTING" ? "Sending…" : "Queued to send (respects daily limit)"}</span>`}
+      <button class="btn" data-act="dryrun" title="Fill the form in the browser and screenshot it, without submitting">Test fill</button>
+      <a class="btn" target="_blank" rel="noopener" href="${safeUrl(j.url)}">Job post</a>
+      <button class="btn danger" data-act="skip">Skip</button>`)).join("")
+    : `<div class="empty">No applications ready. The autopilot prepares new ones after each scan${mode === "auto" ? "; in Auto mode they are sent without waiting here" : ""}.</div>`;
+}
+async function loadManual() {
+  const rows = await api("/api/ap/queue?state=NEEDS_MANUAL,FAILED");
+  setCount("c-manual", rows.length);
+  $("#manual").innerHTML = rows.length ? rows.map(j => jobCard(j, `
+      <a class="btn primary" target="_blank" rel="noopener" href="${safeUrl(j.apply_url)}">Open form</a>
+      <button class="btn" data-act="review">Answers &amp; screenshots</button>
+      <button class="btn ok" data-act="marksubmitted">I submitted it</button>
+      <button class="btn" data-act="retry" title="Try the browser again: this sends the application">Retry sending</button>
+      <button class="btn danger" data-act="skip">Skip</button>`)).join("")
+    : `<div class="empty">Nothing to finish by hand.</div>`;
+}
+async function jobAction(e) {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const card = b.closest("[data-job]"), id = card.dataset.job, act = b.dataset.act;
+  try {
+    if (act === "review") return await openJob(id);
+    if (act === "retry" && card.dataset.clicked && !confirm("The submit button was already pressed once for this application, so it may have reached the employer. Check your inbox first. Send it again anyway?")) return;
+    if ((act === "submitnow" || act === "retry") && !confirm(SEND_WARNING)) return;
+    if (act === "approve" && !confirm("Approve this application? The autopilot sends it to the employer within the next few minutes (inside the daily limit), and it cannot be undone.")) return;
+    if (act === "skip" && !confirm("Skip this application? It will not be sent.")) return;
+    if (b.disabled) return;
+    b.disabled = true;
+    if (act === "approve" || act === "retry") { await post(`/api/ap/queue/${enc(id)}/approve`); toast(act === "retry" ? "Queued to try again." : "Approved. It will be sent within the daily limit."); }
+    if (act === "submitnow") { const r = await post(`/api/ap/queue/${enc(id)}/submit-now`); toast(r.skipped || "Sending now. Watch Activity for the result."); }
+    if (act === "dryrun") { const r = await post(`/api/ap/queue/${enc(id)}/dry-run`); toast(r.skipped || "Test fill started (about a minute). Screenshots appear under Review."); }
+    if (act === "skip") { await post(`/api/ap/queue/${enc(id)}/skip`); }
+    if (act === "marksubmitted") { await post(`/api/ap/queue/${enc(id)}/mark-submitted`); toast("Marked as submitted"); }
+    if (act === "enqueue") { const r = await post(`/api/ap/jobs/${enc(id)}/enqueue`); toast(`Queued: ${r.state}`); await loadJobs(); }
+    await refreshNow();
+  } catch (err) { toast(err.message); b.disabled = false; }
+}
+["#ready", "#manual", "#pipeTable", "#jobsTable"].forEach(s => $(s).addEventListener("click", jobAction));
+
+// ---------------------------------------------------------------- job detail
+async function openJob(id) {
+  const j = await api(`/api/ap/queue/${enc(id)}`);
+  const open = new Set((j.unresolved || []).map(u => u.key));
+  $("#dlgTitle").innerHTML = `<div class="title">${esc(j.company)} · ${esc(j.title)}</div><div class="muted">${esc(j.location)} · <span class="badge b-${esc(j.state)}">${esc(j.state)}</span> · <a target="_blank" rel="noopener" href="${safeUrl(j.url)}">job post</a> · <a target="_blank" rel="noopener" href="${safeUrl(j.apply_url)}">form</a></div>`;
+  const fields = j.fields || [];
+  const rows = fields.map(f => {
+    const a = (j.answers || {})[f.key]; const isOpen = open.has(f.key);
+    let val = a ? (Array.isArray(a.value) ? a.value.join(", ") : a.value) : "";
+    if (val === "__RESUME__") val = "Resume PDF";
+    if (f.type === "manual") return `<div class="q open"><div><b>${esc(f.label)}</b> *</div><div class="muted">Not filled automatically yet: you complete this part on the form itself.</div></div>`;
+    const editor = f.type === "file" ? "" : (() => {
+      const opts = f.options || [];
+      const aria = `aria-label="${esc(f.label)}"`;
+      if (f.type === "multiselect" && opts.length) return checkList(opts, `data-key="${esc(f.key)}"`, a && Array.isArray(a.value) ? a.value : [], f.label);
+      if ((f.type === "select" || f.type === "boolean") ) {
+        const list = opts.length ? opts : ["Yes", "No"];
+        return `<select data-key="${esc(f.key)}" ${aria}><option value="">${a ? "(keep)" : "Choose…"}</option>${list.map(o => `<option ${a && a.value === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      }
+      if (f.type === "textarea" || String(val).length > 90) return `<textarea data-key="${esc(f.key)}" ${aria}>${esc(val)}</textarea>`;
+      return `<input type="text" data-key="${esc(f.key)}" value="${esc(val)}" ${aria} />`;
+    })();
+    return `<div class="q ${isOpen ? "open" : ""}"><div><b>${esc(f.label)}</b>${f.required ? " *" : ""} <span class="src">${a ? "· " + esc(a.source) : isOpen ? "· needs you" : "· left blank (optional)"}</span></div>
+      ${f.type === "file" ? `<div class="muted">${esc(val || "not attached")}</div>` : editor}</div>`;
+  }).join("");
+  const shots = (j.evidence || []).slice(-4).reverse().map(n => `<div class="muted">${esc(n)}</div><img loading="lazy" src="/api/ap/evidence/${enc(n)}" alt="Form screenshot ${esc(n)}" />`).join("");
+  $("#dlgBody").innerHTML = `
+    ${j.fit_reason ? `<div class="muted">Fit ${j.fit_score ? Number(j.fit_score).toFixed(1) : "?"}/5: ${esc(j.fit_reason)}</div>` : ""}
+    ${j.last_error ? `<div style="color:var(--err)">${esc(j.last_error)}</div>` : ""}
+    <div style="margin-top:8px">${rows || '<div class="empty">Form not fetched yet.</div>'}</div>
+    <div class="row"><label class="muted"><input type="checkbox" id="remember" checked /> Remember my edits for other applications</label></div>
+    <div class="row"><button class="btn primary" id="saveAnswers">Save answers</button>
+      <button class="btn" id="regen" title="Fetch the form again and regenerate AI answers (keeps yours)">Re-fetch form</button></div>
+    ${shots ? `<h2>Screenshots</h2><div class="shots">${shots}</div>` : ""}`;
+  $("#saveAnswers").onclick = e => busy(e.currentTarget, async () => {
+    const answers = {};
+    $$("[data-key]", $("#dlgBody")).forEach(el => { const a = (j.answers || {})[el.dataset.key];
+      if (el.classList.contains("checks")) {
+        const v = inputValue(el); const cur = a && Array.isArray(a.value) ? a.value : [];
+        if (v.length && JSON.stringify(v) !== JSON.stringify(cur)) answers[el.dataset.key] = v;
+        return;
+      }
+      const v = el.value.trim();
+      const cur = a ? (Array.isArray(a.value) ? a.value.join(", ") : a.value) : "";
+      if (v && v !== cur) answers[el.dataset.key] = v; });
+    if (!Object.keys(answers).length) return toast("No changes");
+    await post(`/api/ap/queue/${enc(id)}/answers`, { answers, remember: $("#remember").checked }); toast("Saved"); dlg.close(); refreshNow().catch(() => {});
+  });
+  $("#regen").onclick = e => busy(e.currentTarget, async () => { toast("Re-fetching form…"); await post(`/api/ap/queue/${enc(id)}/reprepare`); await openJob(id); refreshNow().catch(() => {}); });
+  if (!dlg.open) dlg.showModal();
+}
+
+// ---------------------------------------------------------------- pipeline
+const STATES = ["QUEUED", "NEEDS_INPUT", "READY", "APPROVED", "SUBMITTING", "SUBMITTED", "NEEDS_MANUAL", "FAILED", "SKIPPED"];
+$("#pipeFilter").innerHTML += STATES.map(s => `<option>${s}</option>`).join("");
+async function loadPipeline() {
+  const st = $("#pipeFilter").value;
+  const rows = await api("/api/ap/queue" + (st ? `?state=${st}` : ""));
+  const s = SUMMARY || await api("/api/ap/summary");
+  $("#crm").innerHTML = STATES.filter(x => x !== "SUBMITTING").map(x => `<div class="kpi"><div class="v">${s.queue[x] || 0}</div><div class="l">${x.replace("_", " ").toLowerCase()}</div></div>`).join("")
+    + ["INTERVIEWING", "OFFER", "REJECTED"].map(x => `<div class="kpi"><div class="v">${s.crm[x] || 0}</div><div class="l">${x.toLowerCase()}</div></div>`).join("");
+  $("#pipeTable").innerHTML = `<tr><th>State</th><th>Company · role</th><th>Fit</th><th>Reply status</th><th>Updated</th><th></th></tr>` +
+    rows.map(j => `<tr data-job="${esc(j.job_id)}"><td><span class="badge b-${esc(j.state)}">${esc(j.state)}</span></td>
+      <td><a target="_blank" rel="noopener" href="${safeUrl(j.url)}">${esc(j.company)} · ${esc(j.title)}</a><div class="muted">${esc(j.location || "")} · ${esc(j.eligibility || "")}</div></td>
+      <td>${j.fit_score ? Number(j.fit_score).toFixed(1) : ""}</td><td>${esc(j.crm_status)}</td><td class="muted">${ago(j.updated_at)}</td>
+      <td><button class="btn" data-act="review">Open</button></td></tr>`).join("");
+}
+$("#pipeFilter").onchange = () => loadPipeline().catch(err => toast("Could not load: " + err.message));
+$("#pipeRefresh").onclick = e => busy(e.currentTarget, loadPipeline);
+
+// ---------------------------------------------------------------- jobs
+async function loadJobs() {
+  const rows = await api(`/api/ap/jobs?q=${enc($("#jobQ").value.trim())}`);
+  $("#jobsTable").innerHTML = `<tr><th>Score</th><th>Company · role</th><th>Location</th><th>Pay</th><th></th></tr>` +
+    rows.map(j => `<tr data-job="${esc(j.id)}"><td>${Number(j.final_score).toFixed(1)}</td>
+      <td><a target="_blank" rel="noopener" href="${safeUrl(j.url)}">${esc(j.company)} · ${esc(j.title)}</a>${j.queue_state === "SKIPPED" ? `<div class="muted">skipped: ${esc(j.eligibility || "")}</div>` : ""}</td>
+      <td>${esc(j.location || "")}</td><td class="muted">${esc(j.salary_raw || "")}</td>
+      <td>${j.supported ? `<button class="btn" data-act="enqueue">Queue</button>` : `<span class="muted">apply on site</span>`}</td></tr>`).join("");
+}
+$("#jobSearch").onclick = e => busy(e.currentTarget, loadJobs);
+$("#jobQ").addEventListener("keydown", e => { if (e.key === "Enter") busy($("#jobSearch"), loadJobs); });
+
+// ---------------------------------------------------------------- profile
+async function loadProfile() {
+  const p = await api("/api/ap/profile");
+  const groups = {};
+  p.fields.forEach(f => (groups[f.group] = groups[f.group] || []).push(f));
+  $("#profileForm").innerHTML = Object.entries(groups).map(([g, fs]) => `<h2>${esc(g)}</h2><div class="grid2">${fs.map(f => {
+    const v = f.value || ""; const ph = f.suggest ? `Suggested: ${f.suggest}` : (f.help || "");
+    const input = f.options ? `<select data-pkey="${esc(f.key)}"><option value="">${f.suggest ? "Suggested: " + esc(f.suggest) : "Choose…"}</option>${f.options.map(o => `<option ${v === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+      : `<input type="text" data-pkey="${esc(f.key)}" value="${esc(v)}" placeholder="${esc(ph)}" />`;
+    return `<label class="f ${f.missing ? "missing" : ""}">${esc(f.label)}${f.missing ? " (not saved)" : ""}${input}</label>`;
+  }).join("")}</div>`).join("");
+  $("#resumeInfo").textContent = p.resume_pdf ? `Resume attached to applications: ${p.resume_pdf}` : "No resume yet: upload it under Setup.";
+  const bank = await api("/api/ap/bank");
+  $("#bankTable").innerHTML = `<tr><th>Question</th><th>Answer</th><th></th></tr>` + (bank.length ? bank.map(b => `<tr><td>${esc(b.question)}</td><td>${esc(b.answer)}</td>
+    <td><button class="btn danger" data-del="${esc(b.qkey)}">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="muted">No saved answers yet.</td></tr>`);
+}
+$("#saveProfile").onclick = e => busy(e.currentTarget, async () => {
+  const values = {};
+  $$("[data-pkey]").forEach(el => { values[el.dataset.pkey] = el.value.trim(); });
+  // a blank suggested field saves its suggestion only when the user picked it; keep blanks blank
+  const r = await post("/api/ap/profile", { values }); toast(`Profile saved. Re-checked ${r.updated} application(s).`);
+  await Promise.all([loadProfile(), loadSummary()]);
+});
+$("#useSuggestions").onclick = e => busy(e.currentTarget, async () => {
+  const p = await api("/api/ap/profile"); let n = 0;
+  p.fields.forEach(f => { const el = $$("[data-pkey]").find(x => x.dataset.pkey === f.key); if (el && !el.value && f.suggest) { if (el.tagName === "SELECT" && ![...el.options].some(o => o.value === f.suggest)) { const opt = document.createElement("option"); opt.value = f.suggest; opt.textContent = f.suggest; el.appendChild(opt); } el.value = f.suggest; if (el.value === f.suggest) n++; } });
+  toast(n ? `Filled ${n} suggestions. Check them, then Save profile.` : "Nothing to fill");
+});
+$("#bankTable").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return;
+  if (!confirm("Delete this saved answer? Forms that ask it will come back to you.")) return;
+  busy(b, async () => { await api(`/api/ap/bank/${enc(b.dataset.del)}`, { method: "DELETE" }); await loadProfile(); }); });
+
+// ---------------------------------------------------------------- settings
+const SETTINGS = [
+  ["daily_apply_limit", "Applications per day (max)", "number"],
+  ["min_fit_score", "Minimum fit score to queue (1-5)", "number"],
+  ["triage_batch", "Jobs to screen per scan", "number"],
+  ["scrape_interval_hours", "Scan for jobs every (hours)", "number"],
+  ["inbox_interval_minutes", "Check inbox every (minutes)", "number"],
+  ["submit_gap_seconds", "Seconds between two submissions", "number"],
+  ["allow_onsite_abroad", "Queue on-site roles outside India (1 = yes)", "number"],
+  ["auto_consent", "Tick privacy-consent boxes (1 = yes)", "number"],
+  ["skip_title_words", "Never queue job titles containing (comma-separated)", "long"],
+  ["extra_boards", "More careers pages to scan (Greenhouse, Ashby or Lever links)", "long"],
+];
+async function loadSettings() {
+  const s = await api("/api/ap/settings");
+  $("#settingsForm").innerHTML = SETTINGS.map(([k, l, t]) => `<label class="f">${esc(l)}${t === "long" ? `<textarea data-skey="${k}">${esc(s[k])}</textarea>`
+    : `<input type="text" inputmode="decimal" data-skey="${k}" value="${esc(s[k])}" />`}</label>`).join("");
+  const ev = await api("/api/ap/events?limit=120");
+  $("#events").innerHTML = `<tr><th>When</th><th>Step</th><th>Detail</th></tr>` + ev.map(e => `<tr><td class="muted">${ago(e.ts)}</td><td>${esc(e.kind)}</td><td>${esc(e.message)}${e.job_id ? `<div class="muted">${esc(e.job_id)}</div>` : ""}</td></tr>`).join("");
+  const t = (SUMMARY || await api("/api/ap/summary")).tasks;
+  $("#taskStatus").textContent = Object.entries(t).map(([k, v]) => `${k}: ${v.running ? "running" : v.last_end ? "last ran " + ago(v.last_end) : "not run yet"}${v.last_error ? " (error: " + v.last_error + ")" : ""}`).join(" · ");
+}
+$("#saveSettings").onclick = e => busy(e.currentTarget, async () => {
+  const values = {}; $$("[data-skey]").forEach(el => values[el.dataset.skey] = el.value.trim());
+  await post("/api/ap/settings", { values }); toast("Settings saved"); await loadSummary();
+});
+$("#pwForm").onsubmit = e => { e.preventDefault(); busy($("#pwSave"), async () => {
+  await post("/api/ap/auth/change", { current: $("#pwCur").value, password: $("#pwNew").value }); e.target.reset(); toast("Password changed"); }); };
+$("#signOut").onclick = e => busy(e.currentTarget, async () => { await post("/api/ap/auth/logout"); location.href = "/login"; });
+
+// ---------------------------------------------------------------- setup
+const ABOUT = [["first_name", "First name *"], ["last_name", "Last name *"], ["email", "Email *"], ["phone", "Phone with country code *"], ["city", "City"], ["state", "State / region"],
+  ["country", "Country *"], ["linkedin", "LinkedIn URL"], ["github", "GitHub URL"], ["website", "Portfolio / website"], ["current_company", "Current company"], ["current_title", "Current title"], ["years_experience", "Years of experience"]];
+function stepDone(id, ok, todo = "to do") { const el = $("#sd-" + id); el.textContent = ok ? "done" : todo; el.className = "badge " + (ok ? "b-READY" : "b-QUEUED"); }
+function countryNote() { const c = ($("[data-about=country]")?.value || "").trim();
+  $("#suCountry").textContent = c && c.toLowerCase() !== "india" ? "Ascend picks jobs for engineers living in India (India roles and remote roles open worldwide). From another country many of its picks will not suit you." : ""; }
+async function loadSetup() {
+  const s = await api("/api/ap/setup"), c = s.connections;
+  $("#suResume").textContent = s.resume ? `Attached to applications: ${s.resume}` : "";
+  $("#suAbout").innerHTML = ABOUT.map(([k, l]) => `<label class="f">${esc(l)}<input type="text" data-about="${k}" value="${esc(s.about[k])}" /></label>`).join("");
+  countryNote();
+  const chosen = c.ai_ready && c.chain[0] || "gemini";
+  $$("[name=ai]").forEach(r => r.checked = r.value === chosen);
+  $$("[data-conn]").forEach(el => { const k = el.dataset.conn; if (el.type === "password") { el.value = ""; el.placeholder = c.saved_secrets.includes(k) ? "saved; type to replace" : ""; } else el.value = c.values[k] || ""; });
+  showAi(); setupBadges(s);
+}
+function setupBadges(s) {
+  stepDone("resume", !!s.resume); stepDone("about", ["first_name", "last_name", "email", "phone", "country"].every(k => s.about[k]));
+  stepDone("ai", s.connections.ai_ready); stepDone("mail", s.connections.mail_ready, "optional"); stepDone("scan", s.jobs_total > 0);
+  $("#suScan").disabled = !(s.ready && s.connections.ai_ready); $("#suScan").title = $("#suScan").disabled ? "Finish steps 1 to 3 first" : "";
+}
+const refreshSetup = async () => { setupBadges(await api("/api/ap/setup")); await loadSummary(); };
+function showAi() { const v = $("[name=ai]:checked")?.value; $$("[data-ai]").forEach(el => el.classList.toggle("hidden", el.dataset.ai !== v)); }
+$("#suAi").addEventListener("change", showAi);
+$("#suAbout").addEventListener("input", countryNote);
+$("#suProfile").onclick = e => { e.preventDefault(); showTab("profile"); };
+$("#suUpload").onclick = e => busy(e.currentTarget, async () => {
+  const f = $("#suPdf").files[0]; if (!f) return toast("Choose your resume PDF first");
+  const r = await fetch(`/api/ap/setup/resume?name=${enc(f.name)}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: f });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.detail || "Upload failed");
+  let n = 0; Object.entries(d.found).forEach(([k, v]) => { const el = $(`[data-about=${k}]`); if (el && !el.value) { el.value = v; n++; } });
+  $("#suResume").textContent = `Attached to applications: ${d.resume}`;
+  toast(n ? `Resume saved. ${n} details filled in below: check them, then Save.` : "Resume saved."); await refreshSetup();
+});
+$("#suAboutSave").onclick = e => busy(e.currentTarget, async () => {
+  const values = {}; $$("[data-about]").forEach(el => values[el.dataset.about] = el.value.trim());
+  const gap = ABOUT.filter(([k, l]) => l.endsWith("*") && !values[k]).map(([, l]) => l.replace(" *", ""));
+  if (gap.length) return toast("Still needed: " + gap.join(", "));
+  await post("/api/ap/profile", { values }); toast("Saved"); await refreshSetup();
+});
+async function saveConn(box, extra, what, msg) {
+  const values = { ...extra }; $$("[data-conn]", box).forEach(el => { if (!el.closest(".hidden")) values[el.dataset.conn] = el.value.trim(); });
+  msg.textContent = "Saving…"; msg.style.color = "";
+  try { await post("/api/ap/setup/connections", { values }); msg.textContent = "Saved. Testing…";
+    msg.textContent = (await post(`/api/ap/setup/test/${what}`)).message; msg.style.color = "var(--ok)"; }
+  catch (err) { msg.textContent = err.message; msg.style.color = "var(--err)"; await refreshSetup(); const el = $("#sd-" + what); el.textContent = "not working"; el.className = "badge b-FAILED"; return; }
+  await refreshSetup();
+}
+$("#suAiSave").onclick = e => busy(e.currentTarget, () => saveConn($("#suAi"), { LLM_CHAIN: $("[name=ai]:checked").value }, "ai", $("#suAiMsg")));
+$("#suMailSave").onclick = e => busy(e.currentTarget, () => saveConn(e.target.closest(".card"), {}, "mail", $("#suMailMsg")));
+
+document.addEventListener("click", e => { const b = e.target.closest("[data-run]"); if (!b) return;
+  if (b.dataset.run === "submit" && !confirm("Send the next approved application now? " + SEND_WARNING)) return;
+  busy(b, async () => { const r = await post(`/api/ap/run/${b.dataset.run}`); toast(r.skipped || `Started: ${b.dataset.run}. Results appear in Activity.`); }); });
+
+$$("#modeSeg button").forEach(b => b.onclick = () => {
+  if (b.dataset.mode === "auto" && !confirm("Auto mode sends every READY application without asking you, up to the daily limit. Continue?")) return;
+  busy(b, async () => { await post("/api/ap/settings", { values: { apply_mode: b.dataset.mode } }); toast(`Mode: ${b.dataset.mode}`); await refreshNow(); });
+});
+$("#pauseBtn").onclick = e => busy(e.currentTarget, async () => {
+  const paused = SUMMARY && SUMMARY.settings.paused === "1";
+  await post("/api/ap/settings", { values: { paused: paused ? "0" : "1" } }); toast(paused ? "Autopilot resumed" : "Autopilot paused: nothing runs or sends"); await loadSummary();
+});
+
+// ---------------------------------------------------------------- tabs
+function showTab(name) {
+  const loaders = { now: refreshNow, pipeline: loadPipeline, jobs: loadJobs, profile: loadProfile, settings: loadSettings, setup: loadSetup };
+  if (!loaders[name]) name = "now";
+  $$("#tabs button").forEach(b => { const on = b.dataset.tab === name; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+  $$("section[id^=tab-]").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
+  loaders[name]().catch(err => toast("Could not load: " + err.message));
+  try { localStorage.setItem("ascend-tab", name); } catch (_) {}
+}
+$$("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("#tabs").addEventListener("keydown", e => {  // arrow keys move between tabs (WAI-ARIA tabs pattern)
+  const tabs = $$("#tabs button"), i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  const t = tabs[(next + tabs.length) % tabs.length]; showTab(t.dataset.tab); t.focus();
+});
+async function refreshNow() { await loadSummary(); await Promise.all([loadReplies(), loadQuestions(), loadReady(), loadManual()]); }
+
+(async () => {
+  let tab = "now"; try { tab = localStorage.getItem("ascend-tab") || "now"; } catch (_) {}
+  await loadSummary().catch(err => toast("Server not reachable: " + err.message));
+  if (SUMMARY && !SUMMARY.setup_ready) tab = "setup";
+  showTab(tab);
+  setInterval(() => { if (!dlg.open && !document.hidden) loadSummary().catch(() => {}); }, 30000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+# `docker compose up -d` starts the always-on autopilot (dashboard on http://127.0.0.1:8085).
+# The one-shot batch jobs stay available with `docker compose run --rm <service>`.
+services:
+  autopilot:
+    build:
+      context: .
+      dockerfile: services/autopilot/Dockerfile
+    image: ascend-autopilot:latest
+    container_name: ascend-autopilot
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8085:8085"   # localhost only: this app can submit applications and read your inbox
+    volumes:
+      - ./tracker:/app/data
+      - ./resume:/app/resume
+      - browser-profile:/app/data/browser-profile
+    shm_size: 512m
+    mem_limit: 1600m
+    environment:
+      - DB_PATH=/app/data/career_tracker.db
+      - DATA_DIR=/app/data
+      - REPORTS_DIR=/app/data/reports
+      - RESUMES_DIR=/app/resume
+      - OUTREACH_DIR=/app/outreach-engine
+      - CAREER_OPS_DIR=/app/career-ops
+      - AUTOPILOT_SCHEDULER=${AUTOPILOT_SCHEDULER:-1}
+      - BROWSER_HEADLESS=${BROWSER_HEADLESS:-0}
+      - OUTREACH_ENABLED=${OUTREACH_ENABLED:-1}
+      - LLM_CHAIN=${LLM_CHAIN:-kilo,openai_compat,gemini}
+      - KILO_API_KEY=${KILO_API_KEY:-}
+      - KILO_MODEL=${KILO_MODEL:-kilo-auto/free}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
+      - OPENAI_COMPAT_BASE_URL=${OPENAI_COMPAT_BASE_URL:-}
+      - OPENAI_COMPAT_API_KEY=${OPENAI_COMPAT_API_KEY:-}
+      - OPENAI_COMPAT_MODEL=${OPENAI_COMPAT_MODEL:-}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - IMAP_HOST=${IMAP_HOST:-imap.gmail.com}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-}
+      - DAILY_OUTREACH_LIMIT=${DAILY_OUTREACH_LIMIT:-15}
+      - DIGEST_TO_EMAIL=${DIGEST_TO_EMAIL:-}
+      - AUTO_SELF_DIGEST=${AUTO_SELF_DIGEST:-false}
+      - TRACKING_BASE_URL=${TRACKING_BASE_URL:-http://localhost:8085}
+      - MIN_BASE_SALARY=${MIN_BASE_SALARY:-100000}
+      - TARGET_MAX_SALARY=${TARGET_MAX_SALARY:-350000}
+      - CANDIDATE_NAME=${CANDIDATE_NAME:-}
+      - CANDIDATE_EMAIL=${CANDIDATE_EMAIL:-}
+      - CANDIDATE_PHONE=${CANDIDATE_PHONE:-}
+      - CANDIDATE_PORTFOLIO=${CANDIDATE_PORTFOLIO:-}
+
+  rendercv:
+    profiles: ["batch"]
+    build:
+      context: ./services/rendercv
+      dockerfile: Dockerfile
+    image: ascend-rendercv:latest
+    container_name: ascend-rendercv
+    volumes:
+      - ./resume:/work
+    working_dir: /work
+    command: render master_resume.yaml
+
+  resume-matcher:
+    profiles: ["batch"]
+    build:
+      context: ./services/resume-matcher
+      dockerfile: Dockerfile
+    image: ascend-resume-matcher:latest
+    container_name: ascend-resume-matcher
+    volumes:
+      - ./resume:/app/data/resumes
+      - ./job_descriptions:/app/data/jobs
+      - ./resume/reports:/app/data/reports
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
+      - OPENAI_COMPAT_BASE_URL=${OPENAI_COMPAT_BASE_URL:-}
+      - OPENAI_COMPAT_API_KEY=${OPENAI_COMPAT_API_KEY:-}
+      - OPENAI_COMPAT_MODEL=${OPENAI_COMPAT_MODEL:-}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2}
+    command: ["python", "matcher.py"]
+
+  career-ops:
+    profiles: ["batch"]
+    build:
+      context: ./services/career-ops
+      dockerfile: Dockerfile
+    image: ascend-ops:latest
+    container_name: ascend-ops
+    volumes:
+      - ./tracker:/app/data
+    environment:
+      - MIN_BASE_SALARY=${MIN_BASE_SALARY:-100000}
+      - TARGET_MAX_SALARY=${TARGET_MAX_SALARY:-350000}
+    command: ["python", "pipeline.py"]
+
+  outreach-engine:
+    profiles: ["batch"]
+    build:
+      context: ./services/outreach-engine
+      dockerfile: Dockerfile
+    image: ascend-outreach-engine:latest
+    container_name: ascend-outreach-engine
+    volumes:
+      - ./tracker:/app/data
+      - ./resume:/app/resume
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-}
+      - DAILY_OUTREACH_LIMIT=${DAILY_OUTREACH_LIMIT:-15}
+      - DIGEST_TO_EMAIL=${DIGEST_TO_EMAIL:-}
+      - AUTO_SELF_DIGEST=${AUTO_SELF_DIGEST:-false}
+      - TRACKING_BASE_URL=${TRACKING_BASE_URL:-http://localhost:8085}
+      - RESUMES_DIR=/app/resume
+      - REPORTS_DIR=/app/data/reports
+    command: ["python", "pipeline.py", "--all"]
+
+volumes:
+  browser-profile:
