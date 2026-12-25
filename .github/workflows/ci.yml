@@ -37,6 +37,7 @@ jobs:
     name: Python Lint and Syntax Validation
     runs-on: ubuntu-latest
     strategy:
+      max-parallel: 1 # run locally with act, the three share one tool folder and break each other's Python install
       matrix:
         service: [career-ops, outreach-engine, resume-matcher]
     steps:
