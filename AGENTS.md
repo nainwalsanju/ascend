@@ -75,4 +75,5 @@ GitHub Actions runs the same tests, plus a syntax and lint check of the three ot
 ## Deploying
 
 - One always-on copy, built from `services/autopilot/Dockerfile`. Its port is bound to `127.0.0.1` in `docker-compose.yml`. If you open it to a network, create the password first: whoever visits first gets to choose it.
+- No image runs as root: each ends as user `app`, number 1000. The `data-owner` service runs first and hands `tracker/`, `resume/` and the browser profile to that user. A new service that writes there needs the same user and `depends_on: *after-data-owner`.
 - `docker-compose.coolify.yml` and `Dockerfile.coolify` are the older dashboard. They have no login and no autopilot, and they open the port to the network. Do not use them for a new install.

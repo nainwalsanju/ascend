@@ -13,6 +13,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# Not root. The number matches the data-owner service in the compose files.
+RUN useradd --uid 1000 --create-home app
+USER app
+
 EXPOSE 8085
 
 CMD ["python", "pipeline.py"]

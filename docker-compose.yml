@@ -1,12 +1,30 @@
 # `docker compose up -d` starts the always-on autopilot (dashboard on http://127.0.0.1:8085).
 # The one-shot batch jobs stay available with `docker compose run --rm <service>`.
+x-after-data-owner: &after-data-owner
+  data-owner:
+    condition: service_completed_successfully
+
 services:
+  # Runs once before the others, then stops. They do not run as root, so files that root owns
+  # (from an older version, or folders Docker created) are handed to their user first.
+  data-owner:
+    image: alpine:3.22
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    volumes:
+      - ./tracker:/data/tracker
+      - ./resume:/data/resume
+      - browser-profile:/data/browser-profile
+    command: ["find", "/data", "-path", "/data/tracker/linki_data", "-prune", "-o", "!", "-user", "1000", "-exec", "chown", "-h", "1000:1000", "{}", "+"]
+
   autopilot:
     build:
       context: .
       dockerfile: services/autopilot/Dockerfile
     image: ascend-autopilot:latest
     container_name: ascend-autopilot
+    depends_on: *after-data-owner
     restart: unless-stopped
     ports:
       - "127.0.0.1:8085:8085"   # localhost only: this app can submit applications and read your inbox
@@ -59,6 +77,7 @@ services:
       dockerfile: Dockerfile
     image: ascend-rendercv:latest
     container_name: ascend-rendercv
+    depends_on: *after-data-owner
     volumes:
       - ./resume:/work
     working_dir: /work
@@ -71,11 +90,12 @@ services:
       dockerfile: Dockerfile
     image: ascend-resume-matcher:latest
     container_name: ascend-resume-matcher
+    depends_on: *after-data-owner
     volumes:
       - ./resume:/app/data/resumes
       - ./job_descriptions:/app/data/jobs
-      - ./resume/reports:/app/data/reports
     environment:
+      - OUTPUT_DIR=/app/data/resumes/reports
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
       - OPENAI_COMPAT_BASE_URL=${OPENAI_COMPAT_BASE_URL:-}
@@ -92,6 +112,7 @@ services:
       dockerfile: Dockerfile
     image: ascend-ops:latest
     container_name: ascend-ops
+    depends_on: *after-data-owner
     volumes:
       - ./tracker:/app/data
     environment:
@@ -106,6 +127,7 @@ services:
       dockerfile: Dockerfile
     image: ascend-outreach-engine:latest
     container_name: ascend-outreach-engine
+    depends_on: *after-data-owner
     volumes:
       - ./tracker:/app/data
       - ./resume:/app/resume

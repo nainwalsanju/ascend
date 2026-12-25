@@ -74,6 +74,7 @@ On the new computer, put the three back and start it. Then make sure the old cop
 | --- | --- |
 | Forgot the password | `docker compose exec autopilot python auth.py reset`, then create a new one |
 | The page does not open | Start Docker Desktop, then run `docker compose up -d` |
+| Linux: you cannot edit a file in `resume/` or `tracker/` | Ascend's files belong to user number 1000, usually the first account on the computer. From another account, edit them with `sudo` |
 | "Blocked: unknown host name" | Open it by address (`127.0.0.1`), or add the name to `ALLOWED_HOSTS` in `.env` |
 | No new jobs | Check it is not paused, then lower the minimum score or shorten the list of skipped titles |
 | Replies are not found | Gmail needs an [app password](https://myaccount.google.com/apppasswords), not your normal one |
