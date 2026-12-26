@@ -22,6 +22,10 @@ RUN pip install --no-cache-dir "rendercv[full]>=2.8,<3" click
 COPY entrypoint.sh /app/entrypoint.sh
 RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
+# Not root. The number matches the data-owner service in the compose files.
+RUN useradd --uid 1000 --create-home app
+USER app
+
 WORKDIR /work
 
 ENTRYPOINT ["/app/entrypoint.sh"]

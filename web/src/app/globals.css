@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Colours come from hiking maps: white paper, lake blue for actions, meadow for done, trail red only for what needs you. */
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --snow: #f1f6f7;
+  --line: #d3dfe3;
+  --ink: #10262f;
+  --stone: #51666f;
+  --lake: #0c627c;
+  --lake-deep: #094d62;
+  --lake-soft: #e0eff3;
+  --on-lake: #ffffff;
+  --meadow: #256b3f;
+  --meadow-soft: #e2f1e6;
+  --trail: #b82c1b;
+  --trail-soft: #fdebe7;
+  --contour: #c3dbe2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1b21;
+    --snow: #15262e;
+    --line: #2b404a;
+    --ink: #e7f0f3;
+    --stone: #a0b3bb;
+    --lake: #74c8e2;
+    --lake-deep: #9bdaee;
+    --lake-soft: #17343f;
+    --on-lake: #07222c;
+    --meadow: #86cf9d;
+    --meadow-soft: #18352a;
+    --trail: #ff9582;
+    --trail-soft: #40221d;
+    --contour: #23404b;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-snow: var(--snow);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-stone: var(--stone);
+  --color-lake: var(--lake);
+  --color-lake-deep: var(--lake-deep);
+  --color-lake-soft: var(--lake-soft);
+  --color-on-lake: var(--on-lake);
+  --color-meadow: var(--meadow);
+  --color-meadow-soft: var(--meadow-soft);
+  --color-trail: var(--trail);
+  --color-trail-soft: var(--trail-soft);
+  --font-sans: var(--font-barlow);
+  --font-head: var(--font-barlow-semi);
+}
+
+@layer base {
+  html { scroll-padding: 5rem 0 6rem; } /* keeps what you are using clear of the bars at the top and, on phones, the bottom */
+  body { background: var(--paper); color: var(--ink); font-size: 1.0625rem; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.12; letter-spacing: -0.012em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), summary, label:has(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--lake); outline-offset: 2px; }
+  ::placeholder { color: var(--stone); opacity: 1; }
+}
+
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.1rem; border-radius: .5rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .btn:hover { border-color: var(--lake); }
+  .btn:disabled { opacity: .55; }
+  .btn-main { background: var(--lake); border-color: var(--lake); color: var(--on-lake); }
+  .btn-main:hover { background: var(--lake-deep); border-color: var(--lake-deep); }
+  .btn-quiet { border-color: transparent; background: transparent; color: var(--stone); }
+  .btn-quiet:hover { border-color: transparent; background: var(--snow); color: var(--ink); }
+  .btn-icon { padding: 0; width: 2.75rem; }
+  .link { color: var(--lake); text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+  .field { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--stone) 55%, var(--line)); border-radius: .5rem; background: var(--paper); color: var(--ink); }
+  .field:focus-visible { outline-offset: 0; }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: .25rem .8rem; border: 1px solid var(--line); border-radius: 99px; background: var(--paper); font-size: 1rem; }
+  .chip:hover { border-color: var(--lake); }
+  .chip[aria-pressed="true"], .chip:has(input:checked) { background: var(--lake-soft); border-color: var(--lake); color: var(--lake-deep); font-weight: 500; }
+  .chip:has(input:focus-visible) { outline: 2px solid var(--lake); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise .28s cubic-bezier(.2,.7,.3,1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}

@@ -31,8 +31,8 @@ services:
     volumes:
       - ./.e2e/resume:/app/data/resumes
       - ./.e2e/jobs:/app/data/jobs
-      - ./.e2e/resume/reports:/app/data/reports
     environment:
+      OUTPUT_DIR: /app/data/resumes/reports
       GEMINI_API_KEY: ""
       GEMINI_MODEL: ""
       OPENAI_COMPAT_BASE_URL: ""

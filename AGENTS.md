@@ -21,6 +21,7 @@ For coding agents and people changing the code. What the product does is in [REA
 | `services/resume-matcher` | Compares the resume with job descriptions | `resume-matcher`, runs once |
 | `services/rendercv` | Turns the resume file into a PDF | `rendercv`, runs once |
 | `services/linki` | Add-on for the separate Linki app. Linki's licence does not allow selling it | `docker-compose.linki.yml` |
+| `web` | The hosted edition with accounts: Next.js, Neon and Vercel. Shares no code or data with the services. Start with `web/README.md` | Vercel project `ascend` |
 | `product` | Customer guide, licence, start scripts and `package.ps1` | not a service |
 
 The one-shot services have the `batch` profile, so `docker compose up` starts only the autopilot. Each has its own `AGENT.md`.
@@ -74,4 +75,5 @@ GitHub Actions runs the same tests, plus a syntax and lint check of the three ot
 ## Deploying
 
 - One always-on copy, built from `services/autopilot/Dockerfile`. Its port is bound to `127.0.0.1` in `docker-compose.yml`. If you open it to a network, create the password first: whoever visits first gets to choose it.
+- No image runs as root: each ends as user `app`, number 1000. The `data-owner` service runs first and hands `tracker/`, `resume/` and the browser profile to that user. A new service that writes there needs the same user and `depends_on: *after-data-owner`.
 - `docker-compose.coolify.yml` and `Dockerfile.coolify` are the older dashboard. They have no login and no autopilot, and they open the port to the network. Do not use them for a new install.

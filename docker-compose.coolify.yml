@@ -1,10 +1,26 @@
 services:
+  # Runs once before the others, then stops. They do not run as root, so files that root owns
+  # (from an older version, or folders Docker created) are handed to their user first.
+  data-owner:
+    image: alpine:3.22
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    volumes:
+      - ./tracker:/data/tracker
+      - ./resume:/data/resume
+      - ./job_descriptions:/data/jobs
+    command: ["find", "/data", "-path", "/data/tracker/linki_data", "-prune", "-o", "!", "-user", "1000", "-exec", "chown", "-h", "1000:1000", "{}", "+"]
+
   ascend-command-center:
     build:
       context: .
       dockerfile: Dockerfile.coolify
     image: ascend-command-center:latest
     container_name: ascend-command-center
+    depends_on:
+      data-owner:
+        condition: service_completed_successfully
     restart: unless-stopped
     ports:
       - "8085:8085"

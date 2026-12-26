@@ -11,6 +11,20 @@ It is written for software engineers living in India who want India roles, or re
 | [AGENTS.md](AGENTS.md) | Working on the code |
 | [product/START-HERE.md](product/START-HERE.md) | The guide a customer gets with the packaged version |
 
+## Two ways to use it
+
+| | On the web | On your own computer |
+| --- | --- | --- |
+| Where | [ascendjobs.vercel.app](https://ascendjobs.vercel.app), code in [`web`](web/README.md) | The rest of this repository |
+| Finds jobs that fit you | Yes, in every kind of work | Yes, software engineering |
+| Gets your answers ready | Yes | Yes, and an AI you choose drafts the longer ones |
+| Companies can post jobs and find people | Yes | No |
+| Fills in and sends the form | No, you do | Yes, after you approve each one |
+| Reads replies in your mailbox | No | Yes |
+| Your data | In your account, until you delete it | Stays on your computer |
+
+The rest of this page is about the edition for your own computer.
+
 ## Start it
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), about 6 GB of free disk space and 4 GB of free memory.
