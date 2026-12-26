@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { STAGES, type Application, type Stage } from "@/lib/types";
 import type { Workspace } from "./api";
 import { THEIR_STAGES } from "@/lib/hire-types";
+import { Batch } from "./batch";
 import { Invitations } from "./invitations";
 import { StageSelect } from "./jobs";
 import { ago, CompanyLogo, Empty } from "./ui";
@@ -20,6 +21,7 @@ export function Applications({ ws }: { ws: Workspace }) {
     <div className="max-w-4xl px-4 pt-5 pb-16 sm:px-6 lg:px-10">
       <h1 className="text-3xl">Your applications</h1>
       <Invitations ws={ws} />
+      {!ws.demo && <Batch ws={ws} />}
       {list.length === 0 ? (
         <Empty title="Nothing here yet">
           <p>Save a job, or mark one as sent, and it shows up here so you can follow it to an answer.</p>

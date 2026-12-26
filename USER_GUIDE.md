@@ -2,6 +2,12 @@
 
 For installing and starting it, see the [README](README.md). This page is about using it.
 
+## On the website
+
+Open Profile to search and edit saved answers. Entries marked for review stay out of autofill. Save jobs, open Applications and select up to ten. Ascend checks your answers and profile first. Optional AI drafts cover supported skills and motivation questions. Review each draft. Use Save for reuse only for answers that apply to other jobs.
+
+Submit outside forms on the employer’s site. For jobs posted here, review what the employer will receive and choose a time. If the employer accepts email, connect Gmail and enter the recipient, subject and message. An email sends only that text. Check your local time before confirming. The daily run may deliver the next day. You can cancel until processing starts. Check uncertain deliveries before scheduling anything again.
+
 ## The dashboard
 
 Open http://127.0.0.1:8085 and sign in.

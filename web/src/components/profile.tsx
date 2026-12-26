@@ -1,6 +1,7 @@
 "use client";
 
-import { FileText, Trash2, X } from "lucide-react";
+import { FileText, X } from "lucide-react";
+import { AnswerLibrary } from "./answer-library";
 import { useId, useState } from "react";
 import { COUNTRIES, LEVELS, ROLE_GROUPS, ROLES, type Level, type Role } from "@/lib/classify";
 import { SKILLS } from "@/lib/skills";
@@ -15,6 +16,7 @@ export function Profile({ ws }: { ws: Workspace }) {
   return (
     <div className="max-w-3xl px-4 pt-5 pb-16 sm:px-6 lg:px-10">
       <h1 className="text-3xl">Your profile</h1>
+      <AnswerLibrary ws={ws} />
       <Section title="Resume" hint="A PDF with selectable text. Ascend reads your skills and contact details from it. The file itself goes only to companies you apply to, or say yes to, on Ascend.">
         <ResumeBox ws={ws} onRead={() => setRound(round + 1)} />
       </Section>
@@ -26,22 +28,6 @@ export function Profile({ ws }: { ws: Workspace }) {
       }} /></Section>
       <Section title="Let companies find you"><Findable ws={ws} /></Section>
       <Section title="About you" hint="Application forms ask for these again and again. Leave out anything you would rather type yourself."><FactsForm key={round} ws={ws} /></Section>
-      {ws.saved.length > 0 && (
-        <Section title="Saved answers" hint="Used when a form asks the same question.">
-          <ul className="divide-y divide-line border-y border-line">
-            {ws.saved.map((s) => (
-              <li key={s.qkey} className="flex items-start gap-3 py-3">
-                <div className="min-w-0 flex-1"><p className="text-stone">{s.question}</p><p className="font-medium whitespace-pre-line">{s.answer}</p></div>
-                <button className="btn btn-icon btn-quiet" aria-label={`Remove the answer to ${s.question}`} title="Remove" onClick={async () => {
-                  const before = ws.saved;
-                  ws.setSaved(before.filter((x) => x.qkey !== s.qkey));
-                  if (!(await ws.attempt(() => ws.actions.forgetAnswer(s.qkey), "Answer removed."))) ws.setSaved(before);
-                }}><Trash2 className="size-5" /></button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
     </div>
   );
 }

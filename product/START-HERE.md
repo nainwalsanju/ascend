@@ -4,6 +4,8 @@ Ascend finds software engineering jobs that suit you, fills in the application f
 
 **Who it is for:** software engineers living in India who want India roles or remote roles open worldwide. Its screening rules are written for that. It scans company careers pages hosted on Greenhouse, Ashby and Lever.
 
+The website has a separate account. Its Applications page prepares up to ten saved jobs and can schedule approved applications and Gmail messages. Desktop automation runs independently. Avoid scheduling the same job in both places.
+
 ## Install
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. You need about 6 GB of free disk space and 4 GB of free memory.

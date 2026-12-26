@@ -95,6 +95,11 @@ export async function applicationStages(userId: string): Promise<Record<string, 
 }
 
 export async function setStage(userId: string, jobId: string, stage: Stage | "hidden" | null): Promise<void> {
+  if (stage !== "saved") {
+    if ((await query("select 1 from candidate_deliveries where user_id=$1 and job_id=$2 and state='review' and channel<>'desktop'", [userId,jobId])).length)
+      throw new Error("Confirm delivery before changing the stage.");
+    await query("update candidate_drafts set state='draft',due_at=null,revision=gen_random_uuid() where user_id=$1 and job_id=$2 and state='scheduled'", [userId, jobId]);
+  }
   if (stage === null) {
     await query("delete from applications where user_id = $1 and job_id = $2", [userId, jobId]);
     return;
@@ -153,7 +158,9 @@ export async function exportPerson(userId: string) {
     query("select c.name, c.website, c.city, c.country, c.about, c.status, c.plan, c.plan_until, p.email from companies c join company_people p on p.company_id = c.id where p.user_id = $1", [userId]),
     query("select j.title, j.location, j.description, j.pay_min, j.pay_max, j.pay_currency, j.questions, j.first_seen_at, j.closed_at from jobs j join company_people p on p.company_id = j.company_id where p.user_id = $1", [userId]),
   ]);
-  return { exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
+  const drafts = await query("select job_id, data, state, channel, due_at from candidate_drafts where user_id=$1", [userId]);
+  const deliveries = await query("select job_id,state,channel,started_at from candidate_deliveries where user_id=$1", [userId]);
+  return { drafts, deliveries, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
 }
 
 export async function deletePerson(userId: string): Promise<void> {
