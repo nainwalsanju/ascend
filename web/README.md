@@ -49,6 +49,7 @@ To test both sides of hiring without real accounts, run `node e2e/sign-in-stand-
 
 - **Add a company:** add a line to `src/lib/companies.json`, then `node scripts/logos.mjs` to save its icon.
 - **Invite someone with a filled-in profile:** `node --env-file=<env file> scripts/invite.mjs profile.json`. Add `--owner` for the person who runs the site: they also see the account count and scan history.
+- **Bring in desktop application history.** Use `node scripts/import-desktop-history.mts <sqlite-snapshot>` to count the rows that can be imported. Use a consistent SQLite backup and keep it outside Git. After verifying the destination and its signed-in owner, supply `DATABASE_URL` securely and append `--apply <owner-id>`. The import preserves existing cloud records and removes email addresses from imported history text.
 - **Approve companies, held posts and reports:** sign in as the owner and open Account.
 - **Start charging:** move the Vercel project to a paid plan first, because its free plan is for non-commercial use. Then add the two Razorpay keys and redeploy.
 - **Change the database:** edit `db/schema.sql` so it can be run twice, run it on a Neon branch first, then on production before the code that needs it goes live.
