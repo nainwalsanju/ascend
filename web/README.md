@@ -2,7 +2,7 @@
 
 The hosted edition: https://ascendjobs.vercel.app, with two sides.
 
-- **Looking for work.** People add their resume and see the open jobs they can take, in every kind of work, with their answers ready for each application form. They send every application themselves. They can also let companies find them.
+- **Looking for work.** People add their resume and see the open jobs they can take, in every kind of work, with their answers ready for each application form. They can schedule applications to jobs posted here and Gmail messages they approve. They complete outside forms on the employer’s site. They can also let companies find them.
 - **Hiring.** Companies post jobs, see who fits each one and why, and invite people who said companies may ask them.
 
 The edition in the rest of this repository runs on your own computer, and fills in and sends forms after you approve them.
@@ -59,3 +59,13 @@ To test both sides of hiring without real accounts, run `node e2e/sign-in-stand-
 The site is the Vercel project `ascend`, with this folder as its root directory. The database is a Neon project added through Vercel. Merging to `main` publishes.
 
 Never put a real person's details in this repository, including in tests and examples. Use `example.com` addresses.
+
+## Candidate drafts and delivery
+
+Apply the additive candidate tables in `db/schema.sql` before release. The account owns each draft, mailbox and delivery record. The owner can download the redacted desktop archive separately. Archived work never enters the sending queue.
+
+Applications reads saved jobs in groups of up to ten, with a limit of 40 preparations per account per day. AI is opt-in. The server passes a fixed skill vocabulary, numeric years, supported question categories and eligible choices to Vercel AI Gateway using deployment OIDC. Set `ASCEND_DRAFT_MODEL` to override the default. A provider failure leaves a usable manual draft.
+
+Enable the Gmail API and register a Google web client with the production origin followed by `/api/gmail/callback`. Request OpenID, email and Gmail send access. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` (32 random bytes encoded as base64) in production only. Keep the encryption key stable. To rotate it, first disconnect existing mailboxes and cancel pending mail. Never use a mailbox password. Disconnecting removes the stored grant. Users can also revoke it at Google.
+
+The authenticated daily scan also claims due items in batches of ten. Times are lower bounds. A backlog can push delivery to another day. Each job has a delivery record shared by both channels. An uncertain result needs manual confirmation. Recipients get a snapshot of the resume approved for their application. To pause sending, disable the scheduled invocation. This also pauses the scan.

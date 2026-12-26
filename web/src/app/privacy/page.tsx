@@ -9,7 +9,7 @@ export default function Privacy() {
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-8">
       <Link href="/" className="inline-flex items-center gap-2.5 font-head text-2xl font-semibold"><Mark /> Ascend</Link>
       <h1 className="mt-12 text-4xl">Privacy</h1>
-      <p className="mt-3 text-lg text-stone">Last changed 25 December 2026.</p>
+      <p className="mt-3 text-lg text-stone">Last changed 27 December 2026.</p>
       <div className="mt-8 space-y-8 text-lg [&_h2]:text-2xl [&_h3]:mt-4 [&_h3]:text-lg [&_p]:mt-2 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
         <section><h2>If you are looking for work</h2>
           <h3>What Ascend keeps</h3><ul>
@@ -21,14 +21,18 @@ export default function Privacy() {
             <li>Nothing, until you choose one of the two below. Both start switched off.</li>
             <li>If you apply to a job posted on Ascend, that company gets exactly what the page shows you before you send it. Take the application back and they lose access.</li>
             <li>If you let companies find you, approved companies see your job title, city, country, years of experience, notice period and skills. They do not see your name, contact details, current company, pay or resume unless you say yes to them.</li>
-            <li>Jobs on other companies&rsquo; own sites get nothing from Ascend. You copy your answers and send them yourself.</li>
+            <li>You submit outside forms on the company&rsquo;s site. If you approve a scheduled email, only its subject and body go to the address you entered, from your connected account.</li>
             <li>A company may have saved your details on its own computers while it had access. Ascend cannot remove those, so ask the company.</li>
           </ul>
         </section>
         <section><h2>If you are hiring</h2><p>Ascend keeps your company&rsquo;s details, logo, jobs, notes and invitations, your email, and a record of payments if you make any. Your company, jobs and logo are public once approved. Your email is seen only by the person who checks new companies. Card details go to the payment company and never reach Ascend.</p></section>
         <section><h2>Where it is kept</h2><p>In a database run by Neon in Singapore, on a website run by Vercel. Neon also sends the sign-in codes. Both process it on Ascend&rsquo;s behalf.</p></section>
-        <section><h2>What never happens</h2><p>Your details are not sold, and Ascend does not send them to an AI. Matching is plain counting of skills. There are no ads and no tracking. One cookie keeps you signed in. Answers about gender, race, health and similar are never filled in for you. Whoever runs Ascend can reach the database to keep it working.</p></section>
-        <section><h2>Removing it</h2><p>Your account page has a button that downloads everything and one that deletes everything, including what companies here can see. Deleting is immediate. Database backups that still hold it are gone within a week.</p></section>
+        <section><h2>Application drafts</h2><p>Your drafts, schedules and imported desktop archive are private to your account. If you choose AI drafting, Vercel AI Gateway and its model provider receive skill tags, years of experience, question types and supported skill choices. They receive no contact details, saved answers or resume text. Review suggestions before using them.</p>
+          <p>Connecting Gmail lets Ascend verify your Google address and send messages you approve. Ascend stores that address and an encrypted authorization token until you disconnect or delete your account. Ascend cannot read your inbox through this connection. Disconnect under Applications to cancel pending emails. You can also revoke access in your Google account. Messages already sent remain in Gmail and with recipients.</p>
+          <p>Ascend uses Google data only for these features, in line with the <a className="link" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including Limited Use requirements.</p>
+        </section>
+        <section><h2>Other safeguards</h2><p>Your details are not sold. Matching counts skills. There are no ads or tracking. Cookies keep you signed in and secure the Gmail connection. Answers about gender, race, health and similar are never filled in for you. Whoever runs Ascend can reach the database to keep it working.</p></section>
+        <section><h2>Removing it</h2><p>Your account page has a button that downloads your profile, answers, drafts and applications and one that deletes everything, including what companies here can see. Deleting is immediate. Database backups that still hold it are gone within a week.</p></section>
         <section><h2>Questions</h2><p>Open an issue on <a className="link" href="https://github.com/nainwalsanju/ascend/issues">GitHub</a>. Issues are public, so leave personal details out.</p></section>
       </div>
     </main>

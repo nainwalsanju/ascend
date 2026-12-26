@@ -180,3 +180,58 @@ create table if not exists payments (
   created_at timestamptz not null default now(),
   paid_at    timestamptz
 );
+-- Candidate workspace. Additive, independent of the job scan and safe to replay.
+create table if not exists candidate_drafts (
+  user_id text not null,
+  job_id text not null,
+  revision uuid not null default gen_random_uuid(),
+  data jsonb not null,
+  state text not null default 'draft' check (state in ('draft','scheduled','review','sent')),
+  channel text check (channel in ('ascend','gmail')),
+  due_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key(user_id, job_id),
+  foreign key(user_id, job_id) references applications(user_id, job_id) on delete cascade,
+  check (state <> 'scheduled' or (due_at is not null and channel is not null))
+);
+create index if not exists drafts_due on candidate_drafts(due_at) where state = 'scheduled';
+
+create table if not exists candidate_mailboxes (
+  user_id text primary key references profiles(user_id) on delete cascade,
+  address text not null,
+  sealed_token text not null,
+  version uuid not null default gen_random_uuid()
+);
+
+create table if not exists candidate_usage (
+  user_id text primary key references profiles(user_id) on delete cascade,
+  day date not null,
+  jobs integer not null
+);
+
+-- Private, redacted source records. No scheduler reads this table.
+create table if not exists desktop_archive (
+  user_id text not null references profiles(user_id) on delete cascade,
+  source text not null,
+  collection text not null,
+  records jsonb not null check (jsonb_typeof(records) = 'array'),
+  imported_at timestamptz not null default now(),
+  primary key(user_id, source, collection)
+);
+
+-- Delivery safeguards
+create table if not exists candidate_deliveries (
+  user_id text not null references profiles(user_id) on delete cascade,
+  job_id text not null,
+  revision uuid not null default gen_random_uuid(),
+  state text not null check(state in ('review','sent')),
+  channel text not null check(channel in ('ascend','gmail','desktop')),
+  started_at timestamptz not null default now(),
+  primary key (user_id,job_id)
+);
+
+create table if not exists submitted_resumes (
+  candidate_id uuid primary key references candidates(id) on delete cascade,
+  name text not null,
+  pdf bytea not null
+);

@@ -94,7 +94,8 @@ export function answerForm(fields: Field[], job: JobContext, facts: Facts, workI
     }
     const kind = f.personal || (PERSONAL.test(f.label) && !ELIGIBILITY.test(f.label)) ? ("personal" as const) : f.type;
     if (kind === "personal") return { ...base, kind, answer: "", from: "none" as const };
-    const own = saved[savedKey(f.label, job)];
+    const key = savedKey(f.label, job);
+    const own = !key.endsWith(" @?") && Object.hasOwn(saved, key) ? saved[key] : "";
     const kept = own ? pick(own, f.options) : "";
     if (kept) return { ...base, kind, answer: kept, from: "saved" as const };
     const known = fromFacts(f, job, facts, workIn);

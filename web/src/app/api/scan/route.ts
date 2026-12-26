@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { query } from "@/lib/db";
+import { deliverDue } from "@/lib/drafts";
 import { scanJobs } from "@/lib/scan";
 
 export const maxDuration = 300;
@@ -10,5 +11,6 @@ export async function GET(req: Request) {
   const given = Buffer.from(req.headers.get("authorization") ?? "");
   const wanted = Buffer.from(`Bearer ${secret}`);
   if (!secret || given.length !== wanted.length || !timingSafeEqual(given, wanted)) return new Response("Unauthorized", { status: 401 });
-  return Response.json(await scanJobs(query));
+  const [scan, deliveries] = await Promise.all([scanJobs(query), deliverDue().catch(() => ({ unavailable: true }))]);
+  return Response.json({ ...scan, deliveries });
 }

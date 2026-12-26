@@ -44,9 +44,18 @@ export async function preview(user: Applicant, jobId: string): Promise<Preview |
 export async function send(user: Applicant, jobId: string, answers: Record<string, unknown> = {}, message: unknown = ""): Promise<void> {
   const shared = await details(user);
   if (!shared.name) throw new Refused("Add your name in your profile first, so the company knows who you are.");
-  await transaction(async (q) => {
+  await transaction(q => submit(q, user.id, jobId, shared, answers, message));
+}
+
+/** Also used inside the scheduled delivery transaction, with the exact details reviewed by the candidate. */
+export async function submit(q: typeof query, userId: string, jobId: string, shared: Shared, answers: Record<string, unknown>, message: unknown, revision?: string) {
+    const user = { id: userId };
     const [job] = await q<Job>(`select j.id, j.company_id, j.questions from jobs j where j.id = $1 and ${OPEN}`, [jobId]);
     if (!job) throw new Refused("This job has closed.");
+    const claimed = await q(`insert into candidate_deliveries(user_id,job_id,state,channel) values ($1,$2,'sent','ascend')
+      on conflict(user_id,job_id) do update set state='sent' where candidate_deliveries.state='review'
+        and candidate_deliveries.revision=$3 and candidate_deliveries.channel='ascend' returning 1`, [userId,jobId,revision]);
+    if (!claimed.length) throw new Refused("You have already applied or need to check a previous delivery.");
     const own = await q("select 1 from company_people where user_id = $1 and company_id = $2", [user.id, job.company_id]);
     if (own.length) throw new Refused("This is your own company's job.");
     const [{ n }] = await q<{ n: number }>("select count(*)::int as n from candidates where user_id = $1 and source = 'applied' and created_at > now() - interval '1 day'", [user.id]);
@@ -55,16 +64,21 @@ export async function send(user: Applicant, jobId: string, answers: Record<strin
     shared.answers = job.questions.map((question) => ({ question, answer: typeof answers[question] === "string" ? (answers[question] as string).trim().slice(0, 3000) : "" }));
     const rows = await q(
       `insert into candidates (company_id, job_id, user_id, source, stage, shared) values ($1, $2, $3, 'applied', 'new', $4)
-       on conflict (job_id, user_id) do update set stage = 'new', shared = excluded.shared, updated_at = now() where candidates.stage in ('invited', 'declined') returning 1`,
+       on conflict (job_id, user_id) do update set stage = 'new', shared = excluded.shared, updated_at = now() where candidates.stage in ('invited', 'declined') returning id`,
       [job.company_id, job.id, user.id, JSON.stringify(shared)],
     );
     if (rows.length === 0) throw new Refused("You have already applied to this job.");
+    if (shared.resume) {
+      const copied = await q(`insert into submitted_resumes(candidate_id,name,pdf)
+        select $1,name,pdf from resume_files where user_id=$2 and name=$3 returning 1`, [rows[0].id,userId,shared.resume]);
+      if (!copied.length) throw new Refused("Check your resume before submitting.");
+    }
     await q(
       `insert into applications (user_id, job_id, stage, company, domain, title, url, applied_at) select $1, id, 'applied', company, domain, title, url, now() from jobs where id = $2
        on conflict (user_id, job_id) do update set stage = 'applied', applied_at = now(), updated_at = now()`,
       [user.id, jobId],
     );
-  });
+    await q("update candidate_drafts set state='sent',revision=gen_random_uuid(),due_at=null where user_id=$1 and job_id=$2", [user.id, jobId]);
 }
 
 /** Takes an application back. The company no longer sees anything about it. */
