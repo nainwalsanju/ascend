@@ -4,7 +4,7 @@ import { COUNTRIES } from "./classify";
 import { query, transaction } from "./db";
 import { Refused } from "./hire";
 import type { Invitation, Shared } from "./hire-types";
-import { getPerson, savedAnswers } from "./person";
+import { getPerson, pauseOutreach, savedAnswers } from "./person";
 import type { Question } from "./types";
 
 /** Applying to jobs posted on Ascend, and answering companies that asked. The person sees exactly what goes out before it does. */
@@ -86,6 +86,7 @@ export async function withdraw(userId: string, jobId: string): Promise<void> {
   await transaction(async (q) => {
     await q("delete from candidates where user_id = $1 and job_id = $2 and stage not in ('invited', 'declined')", [userId, jobId]);
     await q("update applications set stage = 'closed', updated_at = now() where user_id = $1 and job_id = $2", [userId, jobId]);
+    await pauseOutreach(q,userId,jobId);
   });
 }
 

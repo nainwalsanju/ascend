@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Ascend Form Helper",
+  "version": "1.0.0",
+  "description": "Choose reviewed Ascend answers and fill empty fields on one matching employer form. You submit.",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "background": { "service_worker": "expiry.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Ascend Form Helper" }
+}

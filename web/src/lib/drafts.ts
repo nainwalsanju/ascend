@@ -37,7 +37,8 @@ const eligible = `select j.id,j.title,j.company,j.countries,j.ats,j.board,j.ats_
 
 export async function workspace(userId: string): Promise<Inbox> {
   const drafts = await query<Draft>(
-    `select ${columns} from candidate_drafts d where d.user_id=$1 and state <> 'sent'
+    `select ${columns},(select x.started_at from candidate_deliveries x where x.user_id=d.user_id and x.job_id=d.job_id and x.revision=d.revision) started_at
+    from candidate_drafts d where d.user_id=$1 and state <> 'sent'
     and exists(select 1 from applications a where a.user_id=d.user_id and a.job_id=d.job_id and a.stage='saved') order by updated_at desc`,
     [userId],
   );
@@ -212,6 +213,18 @@ export async function decide(userId: string, revision: string, edits: Edits, dec
 
     edit(draft.data, edits);
     const { data } = draft;
+    if (decision?.kind === "external") {
+      if (data.shared || !data.url) throw new Refused("Only mark an application you submitted on an outside site.");
+      const done = await q(
+        `update applications set stage='applied',applied_at=now(),updated_at=now()
+         where user_id=$1 and job_id=$2 and stage='saved' and applied_at is null returning 1`,
+        [userId,draft.job_id],
+      );
+      if(!done.length)throw new Refused(stale);
+      await q(`update candidate_drafts set state='sent',data=$3,channel=null,due_at=null,updated_at=now(),revision=gen_random_uuid()
+        where user_id=$1 and revision=$2`,[userId,revision,JSON.stringify(data)]);
+      return;
+    }
     let due = null;
     let channel = null;
     if (decision?.kind === "gmail" || decision?.kind === "ascend") {
@@ -228,14 +241,13 @@ export async function decide(userId: string, revision: string, edits: Edits, dec
       if (current?.fingerprint !== data.fingerprint)
         throw new Refused("The job or profile changed. Discard and prepare a fresh draft.");
       if (channel === "gmail") {
-        if (
-          !gmailReady() ||
-          !validMail(data.mail) ||
-          !decision.mailbox ||
-          !(await q("select 1 from candidate_mailboxes where user_id=$1 and version=$2", [userId, decision.mailbox])).length
-        )
+        if ((await q("select 1 from candidate_outreach where user_id=$1 and job_id=$2 and channel='gmail' and state in ('scheduled','review')", [userId,draft.job_id])).length)
+          throw new Refused("Check your outreach email for this job before scheduling another email.");
+        const [sender] = decision.mailbox ? await q("select address from candidate_mailboxes where user_id=$1 and version=$2 for share", [userId,decision.mailbox]) : [];
+        if (!gmailReady() || !validMail(data.mail) || !sender)
           throw new Refused("Check your Gmail connection, recipient, subject and message.");
         data.mailbox = decision.mailbox;
+        data.sender = sender.address;
       } else if (
         !current.company_id ||
         !data.shared?.name ||

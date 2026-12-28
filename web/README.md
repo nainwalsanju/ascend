@@ -69,3 +69,18 @@ Applications reads saved jobs in groups of up to ten, with a limit of 40 prepara
 Enable the Gmail API and register a Google web client with the production origin followed by `/api/gmail/callback`. Request OpenID, email and Gmail send access. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` (32 random bytes encoded as base64) in production only. Keep the encryption key stable. To rotate it, first disconnect existing mailboxes and cancel pending mail. Never use a mailbox password. Disconnecting removes the stored grant. Users can also revoke it at Google.
 
 The authenticated daily scan also claims due items in batches of ten. Times are lower bounds. A backlog can push delivery to another day. Each job has a delivery record shared by both channels. An uncertain result needs manual confirmation. Recipients get a snapshot of the resume approved for their application. To pause sending, disable the scheduled invocation. This also pauses the scan.
+
+## Schedule and Messages
+
+The signed-in workspace reads drafts, delivery receipts and private outreach from the current user’s account. Apply the additive `candidate_outreach` table and partial index from `db/schema.sql` before deploying. Existing applications and delivery receipts need no conversion. Rolling back the web deployment leaves outreach idle.
+
+Outreach supports one message per job and channel. Gmail requires explicit approval with an open posting and a connected sender. Each candidate can queue up to ten outreach emails including attempts during the past day. The daily worker claims three at a time. Reconnecting Gmail returns pending email to drafts. If the job changes, the worker pauses the message. A crash or uncertain provider response requires manual review. Outreach never changes the application stage.
+
+LinkedIn links and scheduled reminders are manual. No LinkedIn account credentials or API access are needed. The optional [Chrome helper](form-helper) only fills reviewed answers on supported employer forms. Users submit on the employer site.
+
+### Release checks
+
+- Confirm that one account cannot read or modify another account’s messages, and cancellation and mailbox changes invalidate stale approvals.
+- Verify that concurrent workers make one simulated send, an uncertain result stays in review, and closed posts return to drafts.
+- Check the local-time schedule, channel and date filters, manual LinkedIn handoff, external form tracking and keyboard controls on desktop and mobile.
+- Exercise the helper with isolated form fixtures, including multiple forms, existing values, duplicate names, password fields and the wrong job URL.

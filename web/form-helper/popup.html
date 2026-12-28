@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ascend Form Helper</title>
+<style>
+body{width:340px;margin:0;padding:20px;color:#10262f;font:15px/1.45 system-ui;overflow-wrap:anywhere}
+h1{font-size:21px;margin:0;color:#094d62}p{margin:10px 0}
+label{display:block;padding:9px 0;border-top:1px solid #d3dfe3}span{display:block;padding-left:25px;color:#425c69;white-space:pre-wrap}
+button{border:0;border-radius:8px;min-height:44px;padding:8px 15px;background:#0c627c;color:white;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{background:#51666f;cursor:default}#clear{background:white;color:#094d62}input{accent-color:#0c627c}
+</style>
+</head>
+<body>
+<h1>Ascend Form Helper</h1>
+<p id="status" role="status">Checking the active tab…</p>
+<div id="answers"></div>
+<p id="privacy">No passwords, files or automatic submission. Review the employer form before sending.</p>
+<button id="action" hidden></button>
+<button id="clear" hidden>Clear answers</button>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

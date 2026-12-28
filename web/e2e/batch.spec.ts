@@ -54,6 +54,13 @@ test("find, edit and reuse an answer across ten jobs, then resume a draft", asyn
     await noAxeProblems(page);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Drafts and schedules 10" })).toBeVisible();
+    await page.locator("summary").first().click();
+    await expect(page.locator("[data-ascend-form][open] [data-ascend-key=phone]")).toHaveValue("New answer");
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "I submitted on the employer site" }).click();
+    await expect(page.getByRole("heading", { name: "Drafts and schedules 9" })).toBeVisible();
+    await page.goto("/app?view=schedule");
+    await expect(page.getByText("Marked applied · Delivery unverified")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   } finally {
     await db.query("delete from profiles where user_id=$1", [id]);

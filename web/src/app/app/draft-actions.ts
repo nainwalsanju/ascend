@@ -8,6 +8,23 @@ import type { Decision, Edits } from "@/lib/draft-types";
 import { beginGmail, disconnect } from "@/lib/gmail";
 import { Refused } from "@/lib/hire";
 import { query } from "@/lib/db";
+import { activity, changeNote } from "@/lib/outreach";
+import type { NoteAction } from "@/lib/activity-types";
+
+export async function loadActivity() {
+  return activity((await requireUser()).id);
+}
+
+export async function updateOutreach(action: NoteAction) {
+  const user = await requireUser();
+  try {
+    await changeNote(user.id, action);
+    return { data: await activity(user.id) };
+  } catch (e) {
+    if (e instanceof Refused) return { error: e.message };
+    throw e;
+  }
+}
 
 export async function loadDrafts() {
   return workspace((await requireUser()).id);

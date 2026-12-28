@@ -94,6 +94,12 @@ export async function applicationStages(userId: string): Promise<Record<string, 
   return Object.fromEntries(rows.map((r) => [r.job_id, r.stage]));
 }
 
+export async function pauseOutreach(q: typeof query, userId: string, jobId: string) {
+  await q(`update candidate_outreach set state='draft',due_at=null,sender=null,mailbox_version=null,
+    revision=gen_random_uuid(),updated_at=now(),pause_reason='Job removed or closed. Schedule cancelled.'
+    where user_id=$1 and job_id=$2 and state='scheduled'`,[userId,jobId]);
+}
+
 export async function setStage(userId: string, jobId: string, stage: Stage | "hidden" | null): Promise<void> {
   if (stage !== "saved") {
     if ((await query("select 1 from candidate_deliveries where user_id=$1 and job_id=$2 and state='review' and channel<>'desktop'", [userId,jobId])).length)
@@ -101,7 +107,10 @@ export async function setStage(userId: string, jobId: string, stage: Stage | "hi
     await query("update candidate_drafts set state='draft',due_at=null,revision=gen_random_uuid() where user_id=$1 and job_id=$2 and state='scheduled'", [userId, jobId]);
   }
   if (stage === null) {
-    await query("delete from applications where user_id = $1 and job_id = $2", [userId, jobId]);
+    await transaction(async q=>{
+      await q("delete from applications where user_id = $1 and job_id = $2", [userId, jobId]);
+      await pauseOutreach(q,userId,jobId);
+    });
     return;
   }
   if (!(stage in STAGES) && stage !== "hidden") throw new Error("unknown stage");
@@ -110,7 +119,9 @@ export async function setStage(userId: string, jobId: string, stage: Stage | "hi
     `insert into applications (user_id, job_id, stage, company, domain, title, url, applied_at)
      select $1, id, $3, company, domain, title, url, case when $3 in ('applied', 'interview', 'offer') then now() end from jobs
      where id = $2 and (select count(*) from applications where user_id = $1) < ${LIMITS.applications}
-     on conflict (user_id, job_id) do update set stage = excluded.stage, updated_at = now(), applied_at = coalesce(applications.applied_at, excluded.applied_at)`,
+     on conflict (user_id, job_id) do update set stage = excluded.stage, updated_at = now(), applied_at = coalesce(applications.applied_at, excluded.applied_at),
+       title = case when excluded.stage='saved' and applications.applied_at is null then excluded.title else applications.title end,
+       company = case when excluded.stage='saved' and applications.applied_at is null then excluded.company else applications.company end`,
     [userId, jobId, stage],
   );
   // a job that was taken down is no longer in the list, but the person still has it
@@ -119,6 +130,7 @@ export async function setStage(userId: string, jobId: string, stage: Stage | "hi
      where user_id = $1 and job_id = $2 and stage <> $3`,
     [userId, jobId, stage],
   );
+  if (stage==="closed" || stage==="hidden") await pauseOutreach(query,userId,jobId);
 }
 
 export async function saveNote(userId: string, jobId: string, note: string): Promise<void> {
@@ -160,7 +172,8 @@ export async function exportPerson(userId: string) {
   ]);
   const drafts = await query("select job_id, data, state, channel, due_at from candidate_drafts where user_id=$1", [userId]);
   const deliveries = await query("select job_id,state,channel,started_at from candidate_deliveries where user_id=$1", [userId]);
-  return { drafts, deliveries, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
+  const outreach = await query("select job_id,company,title,channel,recipient,subject,body,state,sender,due_at,attempted_at,sent_at,manual from candidate_outreach where user_id=$1", [userId]);
+  return { drafts, deliveries, outreach, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
 }
 
 export async function deletePerson(userId: string): Promise<void> {

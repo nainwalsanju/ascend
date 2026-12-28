@@ -73,21 +73,33 @@ export async function finishGmail(userId: string, state: string, cookie: string,
   if (!res.ok) throw new Error("Missing account");
   const info = await res.json();
   if (info.email_verified !== true || typeof info.email !== "string" || !validAddress(info.email)) throw new Error("Unverified");
-  await query(
-    `insert into candidate_mailboxes(user_id,address,sealed_token) values($1,$2,$3)
+  const sealed = seal("gmail:" + userId, auth.refresh_token);
+  await transaction(async (q) => {
+    await q(
+      `insert into candidate_mailboxes(user_id,address,sealed_token) values($1,$2,$3)
     on conflict(user_id) do update set address=excluded.address, sealed_token=excluded.sealed_token, version=gen_random_uuid()`,
-    [userId, info.email, seal("gmail:" + userId, auth.refresh_token)],
-  );
+      [userId, info.email, sealed],
+    );
+    await cancelPending(q, userId);
+  });
 }
 
 export async function disconnect(userId: string) {
   await transaction(async (q) => {
     await q("delete from candidate_mailboxes where user_id=$1", [userId]);
-    await q(
-      "update candidate_drafts set state='draft', due_at=null, revision=gen_random_uuid() where user_id=$1 and state='scheduled' and channel='gmail'",
-      [userId],
-    );
+    await cancelPending(q, userId);
   });
+}
+
+async function cancelPending(q: typeof query, userId: string) {
+  await q(
+    "update candidate_outreach set state='draft',due_at=null,mailbox_version=null,sender=null,pause_reason='Gmail changed. Review your sender before scheduling again.',updated_at=now(),revision=gen_random_uuid() where user_id=$1 and state='scheduled' and channel='gmail'",
+    [userId],
+  );
+  await q(
+    "update candidate_drafts set state='draft', due_at=null, revision=gen_random_uuid() where user_id=$1 and state='scheduled' and channel='gmail'",
+    [userId],
+  );
 }
 
 export type Mail = { to: string; subject: string; body: string };

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Mark } from "./ui";
 
-export type ShellView = { id: string; label: string; icon: LucideIcon; count?: number; countLabel?: string };
+export type ShellView = { id: string; label: string; short?: string; icon: LucideIcon; count?: number; countLabel?: string };
 
 /** The frame both workspaces share: navigation, the page, and one line at the bottom that says what just happened. */
 export function Shell({ views, view, demo, other, message, children }: { views: ShellView[]; view: string; demo?: { text: string; short: string; href: string; action: string }; other: { text: string; href: string; action: string }; message: string; children: ReactNode }) {
@@ -16,8 +16,8 @@ export function Shell({ views, view, demo, other, message, children }: { views: 
           <Mark /> Ascend
         </Link>
         <ul className="flex md:flex-col md:gap-1">
-          {views.map(({ id, label, icon: Icon, count = 0, countLabel }) => (
-            <li key={id} className="flex-1">
+          {views.map(({ id, label, short, icon: Icon, count = 0, countLabel }) => (
+            <li key={id} className="min-w-0 flex-1">
               <Link
                 href={`?view=${id}`}
                 scroll
@@ -25,7 +25,8 @@ export function Shell({ views, view, demo, other, message, children }: { views: 
                 className="relative flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[0.8125rem] text-stone hover:text-ink aria-[current=page]:text-lake md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-base md:hover:bg-snow md:aria-[current=page]:bg-lake-soft md:aria-[current=page]:font-medium md:aria-[current=page]:text-lake-deep"
               >
                 <Icon className="size-[1.35rem]" aria-hidden />
-                <span>{label}</span>
+                {short && <span aria-hidden className="md:hidden">{short}</span>}
+                <span className={short ? "sr-only md:not-sr-only" : ""}>{label}</span>
                 {count > 0 && <span className="absolute top-1 left-[calc(50%+.4rem)] rounded-full bg-trail px-1.5 text-xs leading-[1.15rem] font-medium text-paper md:static md:ml-auto md:px-2 md:text-sm" title={countLabel}>{count}<span className="sr-only"> {countLabel}</span></span>}
               </Link>
             </li>

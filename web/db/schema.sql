@@ -235,3 +235,31 @@ create table if not exists submitted_resumes (
   name text not null,
   pdf bytea not null
 );
+
+-- Outreach has its own lifecycle. Sending a note must never submit an application.
+create table if not exists candidate_outreach (
+  user_id text not null references profiles(user_id) on delete cascade,
+  job_id text not null,
+  channel text not null check (channel in ('gmail','linkedin')),
+  company text not null,
+  title text not null,
+  recipient text not null,
+  subject text not null,
+  body text not null,
+  revision uuid not null default gen_random_uuid(),
+  state text not null default 'draft' check (state in ('draft','scheduled','review','sent')),
+  mailbox_version uuid,
+  job_version text,
+  pause_reason text,
+  sender text,
+  due_at timestamptz,
+  updated_at timestamptz not null default now(),
+  attempted_at timestamptz,
+  sent_at timestamptz,
+  manual boolean not null default false,
+  primary key (user_id,job_id,channel),
+  check (state <> 'scheduled' or (due_at is not null and (channel='linkedin' or mailbox_version is not null))),
+  check (state <> 'review' or (channel='gmail' and attempted_at is not null)),
+  check ((state='sent') = (sent_at is not null))
+);
+create index if not exists outreach_due on candidate_outreach(due_at) where state='scheduled' and channel='gmail';
