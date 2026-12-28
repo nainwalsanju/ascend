@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { COMPANIES, jobId, readBoard, readWhole, toJob, type Raw, type ScannedJob } from "./boards";
+import { COMPANIES, jobId, rolling, readBoard, readWhole, toJob, type Raw, type ScannedJob } from "./boards";
 import { RULES } from "./classify";
 
 type Query = (text: string, values?: unknown[]) => Promise<Record<string, unknown>[]>;
 
 const COLUMNS = `id text, ats text, board text, ats_job_id text, company text, domain text, title text, location text, url text, apply_url text,
   description text, pay_min integer, pay_max integer, pay_currency text, countries text[], remote boolean, worldwide boolean, roles text[],
-  level text, skills text[], posted_at timestamptz, content_hash text`;
+  level text, skills text[], posted_at timestamptz, expires_at timestamptz, content_hash text`;
 const NAMES = COLUMNS.split(",").map((c) => c.trim().split(" ")[0]);
 const CHANGING = NAMES.filter((n) => n !== "id");
 const DETAILS_FOR = 200_000; // leaves room to finish inside the server's five minutes
@@ -51,7 +51,7 @@ export async function scanJobs(query: Query, companies = COMPANIES) {
         }));
         await save(rows.filter((r) => r !== null));
       }
-      const closed = await query(
+      const closed = rolling(c.ats)?await query("update jobs set closed_at=now() where ats=$1 and board=$2 and closed_at is null and expires_at<=now() returning 1",[c.ats,c.board]):await query(
         "update jobs set closed_at = now() where ats = $1 and board = $2 and closed_at is null and not (id = any($3)) returning 1",
         [c.ats, c.board, jobs.map((r) => jobId(c, r))],
       );

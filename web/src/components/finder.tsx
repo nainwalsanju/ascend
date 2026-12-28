@@ -4,6 +4,7 @@ import { Search as SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { COUNTRIES, ROLE_GROUPS, ROLES, type Role } from "@/lib/classify";
+import { source } from "@/lib/workflow";
 import { read, type Found } from "./api";
 import { CompanyLogo, pay, place } from "./ui";
 
@@ -56,7 +57,7 @@ export function Finder({ first }: { first: Found }) {
               <CompanyLogo domain={job.domain} name={job.company} />
               <span className="min-w-0 flex-1">
                 <span className="block leading-snug font-semibold">{job.title}</span>
-                <span className="block text-stone">{job.company}, {place(job)}</span>
+                <span className="block text-stone">{job.company}, {place(job)} · {source(job.id)[0]}</span>
               </span>
               {pay(job) && <span className="hidden shrink-0 text-stone sm:block">{pay(job)}</span>}
             </Link>
@@ -64,6 +65,9 @@ export function Finder({ first }: { first: Found }) {
         ))}
         {found.total === 0 && <li className="py-8 text-stone">None today. Try a shorter word, another kind of work, or a different country.</li>}
       </ul>
+      {found.jobs.slice(0, 6).some((job) => job.id.startsWith("himalayas:")) && (
+        <p className="mt-2 text-sm text-stone">Includes remote jobs from <a className="link" href="https://himalayas.app">Himalayas</a>.</p>
+      )}
     </section>
   );
 }

@@ -69,13 +69,16 @@ export async function saveSkills(userId: string, skills: string[]): Promise<void
 export const MAX_KEPT_RESUME = 2 * 1024 * 1024;
 
 export async function saveResume(userId: string, name: string, text: string, skills: string[], found: Facts, pdf?: Buffer): Promise<void> {
-  const person = await getPerson(userId);
+  await getPerson(userId);
+  await transaction(async q=>{
+  const [person]=await q<Pick<Person,"facts"|"skills">>("select facts,skills from profiles where user_id=$1 for update",[userId]);
   const blanks = Object.fromEntries(Object.entries(cleanFacts(found)).filter(([k, v]) => v && !person.facts[k as FactKey])); // never overwrite what they typed
-  await query("update profiles set resume_name = $2, resume_text = $3, skills = $4, facts = facts || $5::jsonb, updated_at = now() where user_id = $1", [
+  await q("update profiles set resume_name = $2, resume_text = $3, skills = $4, facts = facts || $5::jsonb, updated_at = now() where user_id = $1", [
     userId, name.slice(0, 120), text.slice(0, 40_000), cleanSkills([...person.skills, ...skills]), JSON.stringify(blanks),
   ]);
-  if (pdf && pdf.length <= MAX_KEPT_RESUME) await query("insert into resume_files (user_id, name, pdf) values ($1, $2, $3) on conflict (user_id) do update set name = excluded.name, pdf = excluded.pdf", [userId, name.slice(0, 120), pdf]);
-  else await query("delete from resume_files where user_id = $1", [userId]); // never leave an older resume behind the new name
+  if (pdf && pdf.length <= MAX_KEPT_RESUME) await q("insert into resume_files (user_id, name, pdf) values ($1, $2, $3) on conflict (user_id) do update set name = excluded.name, pdf = excluded.pdf", [userId, name.slice(0, 120), pdf]);
+  else await q("delete from resume_files where user_id = $1", [userId]); // never leave an older resume behind the new name
+  });
 }
 
 // ------------------------------------------------------------------ applications
@@ -83,7 +86,8 @@ export async function saveResume(userId: string, name: string, text: string, ski
 export async function listApplications(userId: string): Promise<Application[]> {
   return query<Application>(
     `select a.job_id, a.stage, a.company, a.domain, a.title, a.url, a.note, a.applied_at, a.updated_at, (j.id is not null and j.closed_at is null and j.live and (j.expires_at is null or j.expires_at > now())) as job_open,
-       x.stage as their_stage, x.updated_at as their_date
+       x.stage as their_stage, x.updated_at as their_date,
+       case when x.stage='interview' then (select to_jsonb(i)-'candidate_id' from interviews i where i.candidate_id=x.id) end as meeting
      from applications a left join jobs j on j.id = a.job_id left join candidates x on x.job_id = a.job_id and x.user_id = a.user_id and x.stage not in ('invited', 'declined') where a.user_id = $1 and a.stage <> 'hidden' order by a.updated_at desc`,
     [userId],
   );
@@ -173,7 +177,10 @@ export async function exportPerson(userId: string) {
   const drafts = await query("select job_id, data, state, channel, due_at from candidate_drafts where user_id=$1", [userId]);
   const deliveries = await query("select job_id,state,channel,started_at from candidate_deliveries where user_id=$1", [userId]);
   const outreach = await query("select job_id,company,title,channel,recipient,subject,body,state,sender,due_at,attempted_at,sent_at,manual from candidate_outreach where user_id=$1", [userId]);
-  return { drafts, deliveries, outreach, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
+  const interviews=await query(`select x.job_id,i.starts,i.format,i.instructions,i.status,i.reply from interviews i join candidates x on x.id=i.candidate_id where x.user_id=$1`,[userId]);
+  const automation=await query("select mode,daily,ai,updated_at from search_agents where user_id=$1",[userId]);
+  const runs=await query("select day,started_at,finished_at,results,note from search_runs where user_id=$1",[userId]);
+  return { interviews,automation,runs,drafts, deliveries, outreach, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
 }
 
 export async function deletePerson(userId: string): Promise<void> {

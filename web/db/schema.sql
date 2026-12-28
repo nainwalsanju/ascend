@@ -263,3 +263,32 @@ create table if not exists candidate_outreach (
   check ((state='sent') = (sent_at is not null))
 );
 create index if not exists outreach_due on candidate_outreach(due_at) where state='scheduled' and channel='gmail';
+
+-- Additive and safe to replay. Account deletion and withdrawal remove related private data.
+create table if not exists search_agents (
+  user_id text primary key references profiles(user_id) on delete cascade,
+  revision uuid not null default gen_random_uuid(),
+  mode text not null check (mode in ('off','draft','apply')),
+  daily integer not null check (daily between 1 and 10),
+  ai boolean not null default false,
+  consent text not null,
+  updated_at timestamptz not null default now()
+);
+create table if not exists search_runs (
+  user_id text not null references search_agents(user_id) on delete cascade,
+  day date not null default (now() at time zone 'UTC')::date,
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  results jsonb not null default '[]',
+  note text not null default '',
+  primary key(user_id,day)
+);
+create table if not exists interviews (
+  candidate_id uuid primary key references candidates(id) on delete cascade,
+  revision uuid not null default gen_random_uuid(),
+  starts timestamptz not null,
+  format text not null check (format in ('video','phone','onsite')),
+  instructions text not null,
+  status text not null default 'proposed' check (status in ('proposed','accepted','change')),
+  reply text not null default ''
+);

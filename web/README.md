@@ -78,6 +78,14 @@ Outreach supports one message per job and channel. Gmail requires explicit appro
 
 LinkedIn links and scheduled reminders are manual. No LinkedIn account credentials or API access are needed. The optional [Chrome helper](form-helper) only fills reviewed answers on supported employer forms. Users submit on the employer site.
 
+## Tasks and daily matching
+
+Apply the additive tables in `db/schema.sql` first. The existing protected scan at 01:30 UTC includes remote listings from [Jobicy](https://jobicy.com/jobs-rss-feed) and [Himalayas](https://himalayas.app/api). Rolling feeds expire by date. Failed snapshots preserve prior listings. The protected `/api/daily-search` route runs separately at 03:00 UTC. Both routes use `CRON_SECRET`. Each runs once daily. Start times are approximate.
+
+Open `/app?view=tasks` to enable matching. Each account starts off, with one claim per UTC day across scheduled runs and Run now. Select 1–10 matches. Automatic submissions require separate consent, an unchanged profile and PDF, an approved native posting, no screening questions, matching preferences and all requested skills. Other jobs stay drafts. Unfinished preparation can recover once as a draft. An attempted delivery never retries automatically. Review deferred counts in the daily response. At capacity, the next run favors accounts waiting longest.
+
+Hiring teams use `/hire?view=tasks` to review posts and applicants, then propose 30-minute interview slots. The candidate can reply, request another time or download a confirmed calendar file. Stage changes and withdrawal clear the active interview. Calendar downloads are snapshots. No calendar permissions are needed.
+
 ### Release checks
 
 - Confirm that one account cannot read or modify another account’s messages, and cancellation and mailbox changes invalidate stale approvals.

@@ -18,7 +18,7 @@ export function CompanyLogo({ domain, name, size = 44 }: { domain: string; name:
   const own = domain.startsWith("ascend:");
   return (
     <span className="grid shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-white" style={{ width: size, height: size }}>
-      {NO_ICON.has(domain) ? (
+      {!domain || NO_ICON.has(domain) ? (
         <span className="font-head text-lg font-semibold text-[#10262f]" aria-hidden>{name[0]}</span>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- small local files that need no resizing

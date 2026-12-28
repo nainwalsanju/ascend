@@ -1,4 +1,6 @@
 "use client";
+import { source } from "@/lib/workflow";
+import { Interview } from "./interview";
 
 import { ExternalLink, NotebookPen } from "lucide-react";
 import Link from "next/link";
@@ -60,9 +62,10 @@ function Item({ a, ws }: { a: Application; ws: Workspace }) {
         <div className="min-w-0 flex-1 basis-56">
           {a.job_open ? <Link href={`?view=jobs&job=${encodeURIComponent(a.job_id)}`} className="inline-block py-1 font-semibold hover:underline">{a.title}</Link> : <p className="font-semibold">{a.title}</p>}
           <p className="text-stone">
-            {a.company}{a.applied_at ? `, sent ${ago(a.applied_at).toLowerCase()}` : ""}{!a.job_open && a.stage !== "closed" ? ". The post has been taken down." : ""}
+            {a.company} · {source(a.job_id)[0]}{a.applied_at ? `, sent ${ago(a.applied_at).toLowerCase()}` : ""}{!a.job_open && a.stage !== "closed" ? ". The post has been taken down." : ""}
           </p>
           {!ws.demo && a.stage !== "closed" && <Link className="link inline-block py-1 text-base" href={`?view=messages&job=${encodeURIComponent(a.job_id)}`}>Write a message</Link>}
+          {a.meeting&&<Interview title={a.title+" at "+a.company} meeting={a.meeting}/>}
           {a.their_stage && <p className={a.their_stage === "no" || a.their_stage === "new" ? "text-stone" : "font-medium text-meadow"}>{a.their_stage === "new" ? `${a.company} has not answered yet.` : `${a.company}: ${THEIR_STAGES[a.their_stage]}${a.their_date ? `, ${ago(a.their_date).toLowerCase()}` : ""}`}</p>}
         </div>
         <div className="flex items-center gap-2">

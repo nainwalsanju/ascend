@@ -69,5 +69,7 @@ export async function readForm(ats: string, board: string, jobId: string): Promi
     if (!data.data?.jobPosting) return { open: false, complete: true, fields: [] };
     return { open: true, complete: true, fields: readAshby(data) };
   }
-  return { open: true, complete: false, fields: ats === "smartrecruiters" ? SMART : LEVER };
+  if(ats==="jobicy"||ats==="himalayas")return {open:true,complete:false,fields:SMART};
+  if(ats==="lever" || ats==="smartrecruiters")return { open: true, complete: false, fields: ats === "smartrecruiters" ? SMART : LEVER };
+  throw new Error("Unsupported application form");
 }

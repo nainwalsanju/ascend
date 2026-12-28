@@ -1,3 +1,4 @@
+import { source } from "./workflow";
 import type { Activity, Outreach, Receipt } from "./activity-types";
 import type { Draft } from "./draft-types";
 import type { Application } from "./types";
@@ -31,7 +32,7 @@ export function timeline(data: Activity, applications: Application[], messages: 
       id: d.revision,
       title: job.title,
       company: job.company,
-      label: email ? "Application email" : d.data.shared ? "Ascend application" : "Employer form",
+      label: email ? "Application email" : d.data.shared ? "Ascend application" : source(d.job_id)[0]+" form",
       detail: email
         ? d.data.mail.to || "Choose a recipient"
         : answered +
@@ -82,7 +83,7 @@ export function timeline(data: Activity, applications: Application[], messages: 
           id: "manual:" + a.job_id,
           company: a.company,
           title: a.title,
-          label: "Application tracker",
+          label: source(a.job_id)[0]+" · Application tracker",
           detail: "Marked applied · Delivery unverified",
           time: a.applied_at,
           channel: "outside",
@@ -97,9 +98,9 @@ export function timeline(data: Activity, applications: Application[], messages: 
   );
 }
 
-export function runAfter(date: Date) {
+export function runAfter(date: Date, search = false, alreadyRan=false) {
   const run = new Date(date);
-  run.setUTCHours(1, 30, 0, 0);
-  if (run < date) run.setUTCDate(run.getUTCDate() + 1);
+  run.setUTCHours(search ? 3 : 1, search ? 0 : 30, 0, 0);
+  if (alreadyRan || run < date) run.setUTCDate(run.getUTCDate() + 1);
   return run;
 }

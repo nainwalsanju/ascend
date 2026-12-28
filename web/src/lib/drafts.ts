@@ -1,4 +1,6 @@
 import "server-only";
+import { signature } from "./agent-consent";
+import type { Outcome } from "./workflow";
 import { preview, submit } from "./apply";
 import { answerForm } from "./answers";
 import { query, transaction } from "./db";
@@ -24,10 +26,12 @@ type Job = {
   apply_url: string;
   skills: string[];
   fingerprint: string;
+  pdf_hash: string | null;
 };
 
 // The content and recipient the candidate reviewed must still match when the daily run starts.
 const eligible = `select j.id,j.title,j.company,j.countries,j.ats,j.board,j.ats_job_id,j.company_id,j.apply_url,j.skills,
+  (select encode(sha256(pdf),'hex') from resume_files where user_id=p.user_id) as pdf_hash,
   encode(sha256(convert_to(jsonb_build_array(j.company_id,j.company,j.title,j.description,j.questions,j.apply_url,j.countries,p.search->'workIn',
     p.facts,p.skills,(select sha256(pdf) from resume_files where user_id=p.user_id))::text,'UTF8')),'hex') as fingerprint
   from applications a join jobs j on j.id=a.job_id join profiles p on p.user_id=a.user_id
@@ -49,7 +53,12 @@ export async function workspace(userId: string): Promise<Inbox> {
   return { drafts, mailbox, configured: gmailReady() };
 }
 
-export async function prepare(user: User, ids: string[], ai: boolean) {
+export async function prepare(
+  user: User,
+  ids: string[],
+  ai: boolean,
+  run?: { revision: string; apply: boolean; results: Outcome[] },
+) {
   if (
     !Array.isArray(ids) ||
     !ids.length ||
@@ -116,16 +125,59 @@ export async function prepare(user: User, ids: string[], ai: boolean) {
           jobs: ready.map(({ job, data }) => ({ skills: job.skills, questions: data.questions })),
         })
       : "";
-  await transaction(async (q) => {
+  const outcomes = await transaction(async (q) => {
+    const states = new Map<string, Outcome["result"]>();
+    if (run) {
+      const [active] = await q(
+        `select 1 from search_agents s join profiles p on p.user_id=s.user_id
+        where s.user_id=$1 and s.revision=$2 and s.mode=$3 and s.consent=${signature} for update of s,p`,
+        [user.id, run.revision, run.apply ? "apply" : "draft"],
+      );
+      if (!active) throw new Refused("Settings or profile changed. Review your saved jobs.");
+    }
     for (const { job, data } of ready) {
       const [row] = await q(
         `insert into candidate_drafts(user_id,job_id,data) select user_id,job_id,$3 from applications
         where user_id=$1 and job_id=$2 and stage='saved' and applied_at is null on conflict do nothing returning 1`,
         [user.id, job.id, JSON.stringify(data)],
       );
-      if (!row) failed.push(job.title);
+      if (!row) {
+        failed.push(job.title);
+        continue;
+      }
+      states.set(job.id, "draft");
+      // Only the native, question-free path can submit under advance consent.
+      if (
+        run?.apply &&
+        !run.results.find((r) => r.id === job.id)?.recovered &&
+        job.company_id &&
+        data.shared?.resume &&
+        data.shared.name &&
+        data.shared.email &&
+        !data.questions.length
+      ) {
+        const [current] = await q<Job>(
+          eligible +
+            ` and j.id=$2 and j.ats='ascend' and j.questions='[]'::jsonb
+          and exists(select 1 from companies c where c.id=j.company_id and c.status='approved' for share)
+          and not exists(select 1 from candidates x where x.user_id=$1 and x.job_id=j.id)
+          and not exists(select 1 from company_people c where c.company_id=j.company_id and c.user_id=$1)
+          and j.countries && array(select jsonb_array_elements_text(p.search->'workIn'))
+          and j.roles && array(select jsonb_array_elements_text(p.search->'roles'))
+          and (p.search->'levels') ? j.level and (not coalesce((p.search->>'remoteOnly')::boolean,false) or j.remote)
+          and cardinality(j.skills)>0 and j.skills <@ p.skills
+          for update of a,j`,
+          [user.id, job.id],
+        );
+        if (current?.fingerprint === data.fingerprint) {
+          await submit(q, user.id, job.id, data.shared, {}, "", undefined, current.pdf_hash);
+          states.set(job.id, "applied");
+        }
+      }
     }
+    return states;
   });
+  for (const outcome of run?.results ?? []) outcome.result = outcomes.get(outcome.id) ?? "manual";
   return [notice, failed.length ? "Could not prepare " + failed.join(", ") + ". Open the employer's form to check." : ""]
     .filter(Boolean)
     .join(" ");
@@ -173,10 +225,10 @@ export async function decide(userId: string, revision: string, edits: Edits, dec
     ]);
     if (!draft || draft.state === "sent") throw new Refused(stale);
     if (decision?.kind === "cancel" && draft.state === "scheduled") {
-      await q("update candidate_drafts set state='draft',due_at=null,revision=gen_random_uuid() where user_id=$1 and revision=$2", [
-        userId,
-        revision,
-      ]);
+      await q(
+        "update candidate_drafts set state='draft',due_at=null,revision=gen_random_uuid() where user_id=$1 and revision=$2",
+        [userId, revision],
+      );
       return;
     }
     if (draft.state === "scheduled") throw new Refused("Cancel the schedule before editing.");
@@ -198,11 +250,12 @@ export async function decide(userId: string, revision: string, edits: Edits, dec
           revision,
         ]);
       } else {
-        if (!(await q("delete from candidate_deliveries" + attempt, args)).length) throw new Refused("Check again in five minutes.");
-        await q("update candidate_drafts set state='draft',due_at=null,revision=gen_random_uuid() where user_id=$1 and revision=$2", [
-          userId,
-          revision,
-        ]);
+        if (!(await q("delete from candidate_deliveries" + attempt, args)).length)
+          throw new Refused("Check again in five minutes.");
+        await q(
+          "update candidate_drafts set state='draft',due_at=null,revision=gen_random_uuid() where user_id=$1 and revision=$2",
+          [userId, revision],
+        );
       }
       return;
     }
@@ -218,11 +271,14 @@ export async function decide(userId: string, revision: string, edits: Edits, dec
       const done = await q(
         `update applications set stage='applied',applied_at=now(),updated_at=now()
          where user_id=$1 and job_id=$2 and stage='saved' and applied_at is null returning 1`,
-        [userId,draft.job_id],
+        [userId, draft.job_id],
       );
-      if(!done.length)throw new Refused(stale);
-      await q(`update candidate_drafts set state='sent',data=$3,channel=null,due_at=null,updated_at=now(),revision=gen_random_uuid()
-        where user_id=$1 and revision=$2`,[userId,revision,JSON.stringify(data)]);
+      if (!done.length) throw new Refused(stale);
+      await q(
+        `update candidate_drafts set state='sent',data=$3,channel=null,due_at=null,updated_at=now(),revision=gen_random_uuid()
+        where user_id=$1 and revision=$2`,
+        [userId, revision, JSON.stringify(data)],
+      );
       return;
     }
     let due = null;
@@ -241,9 +297,21 @@ export async function decide(userId: string, revision: string, edits: Edits, dec
       if (current?.fingerprint !== data.fingerprint)
         throw new Refused("The job or profile changed. Discard and prepare a fresh draft.");
       if (channel === "gmail") {
-        if ((await q("select 1 from candidate_outreach where user_id=$1 and job_id=$2 and channel='gmail' and state in ('scheduled','review')", [userId,draft.job_id])).length)
+        if (
+          (
+            await q(
+              "select 1 from candidate_outreach where user_id=$1 and job_id=$2 and channel='gmail' and state in ('scheduled','review')",
+              [userId, draft.job_id],
+            )
+          ).length
+        )
           throw new Refused("Check your outreach email for this job before scheduling another email.");
-        const [sender] = decision.mailbox ? await q("select address from candidate_mailboxes where user_id=$1 and version=$2 for share", [userId,decision.mailbox]) : [];
+        const [sender] = decision.mailbox
+          ? await q("select address from candidate_mailboxes where user_id=$1 and version=$2 for share", [
+              userId,
+              decision.mailbox,
+            ])
+          : [];
         if (!gmailReady() || !validMail(data.mail) || !sender)
           throw new Refused("Check your Gmail connection, recipient, subject and message.");
         data.mailbox = decision.mailbox;
@@ -294,6 +362,7 @@ async function deliverBatch() {
             Object.fromEntries(data.questions.map((x) => [x.label, x.answer])),
             data.message,
             revision,
+            current.pdf_hash,
           );
         } else if (draft.channel === "gmail" && data.mailbox) {
           await deliverMail(id, data.mailbox, data.mail, q);

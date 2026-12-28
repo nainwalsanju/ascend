@@ -1,16 +1,20 @@
+import { createHash } from "node:crypto";
 import companies from "./companies.json";
 import { checkPay, readLevel, readPay, readPlace, readRoles, type Pay } from "./classify";
 import { findSkills } from "./skills";
 
 export type Company = { ats: string; board: string; name: string; domain: string };
-export const COMPANIES = companies as Company[];
+export const COMPANIES:Company[] = [...companies,
+  {ats:"jobicy",name:"Jobicy",board:"india",domain:"jobicy.com"},
+  {ats:"himalayas",name:"Himalayas",board:"india",domain:"himalayas.app"},
+];
 
 export type ScannedJob = {
   id: string; ats: string; board: string; ats_job_id: string; company: string; domain: string;
   title: string; location: string; url: string; apply_url: string; description: string;
   pay_min: number | null; pay_max: number | null; pay_currency: string | null;
   countries: string[]; remote: boolean; worldwide: boolean; roles: string[]; level: string; skills: string[];
-  posted_at: string | null;
+  posted_at: string | null; expires_at:string|null;
 };
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", bull: "•", hellip: "…" };
@@ -41,18 +45,18 @@ export function toText(html: string): string {
 export type Raw = {
   id: string; title: string; location: string; url: string; applyUrl: string; text: string; remote?: boolean; pay?: Pay | null; postedAt?: string | null;
   /** Set when the list leaves out the text: where the rest of this one job is. */
-  more?: string;
+  more?: string; employer?:string; expiry?:string;
 };
 
 export function toJob(c: Company, r: Raw): ScannedJob {
   const place = readPlace(r.location, r.remote, r.text);
   const pay = (r.pay && checkPay(r.pay, place.countries)) ?? readPay(r.text);
   return {
-    id: jobId(c, r), ats: c.ats, board: c.board, ats_job_id: r.id, company: c.name, domain: c.domain,
+    id: jobId(c, r), ats: c.ats, board: c.board, ats_job_id: r.id, company: r.employer??c.name, domain: r.employer?'':c.domain,
     title: r.title.replace(/_/g, " ").replace(/\s+/g, " ").trim(), location: r.location.trim(), url: r.url, apply_url: r.applyUrl, description: r.text.slice(0, 9000),
     pay_min: pay ? Math.round(pay.min) : null, pay_max: pay ? Math.round(pay.max) : null, pay_currency: pay?.currency ?? null,
     ...place, roles: readRoles(r.title), level: readLevel(r.title), skills: findSkills(`${r.title}\n${r.text}`),
-    posted_at: r.postedAt ?? null,
+    posted_at: r.postedAt ?? null, expires_at:r.expiry??null,
   };
 }
 
@@ -122,17 +126,58 @@ async function get(url: string) {
   return res.json();
 }
 
+// These are rolling discovery feeds, not complete snapshots of one employer.
+export function rolling(ats:string){return ats==="jobicy"||ats==="himalayas"}
+function feedUrl(value:unknown,domain:string){
+  if(typeof value!=="string" || new URL(value).origin!=="https://"+domain || new URL(value).username || new URL(value).password) throw new Error("Unexpected feed destination");
+  return value;
+}
+export function feedRows(c:Company,rows:Record<string,unknown>[]):Raw[]{
+  if(!Array.isArray(rows)) throw new Error("Missing feed results");
+  const h=c.ats==="himalayas";
+  return rows.map(j=>{
+    const url=feedUrl(h?j.guid:j.url,c.domain);
+    const applyUrl=h?feedUrl(j.applicationLink,c.domain):url;
+    const title=h?j.title:j.jobTitle;
+    const expiry=new Date(h?Number(j.expiryDate)*1000:String(j.expiryDate)).toISOString();
+    const postedAt=new Date(h?Number(j.pubDate)*1000:String(j.pubDate)).toISOString();
+    if(typeof title!=="string"||!title.trim()||typeof j.companyName!=="string"||!j.companyName.trim()||(!h&&!j.id)) throw new Error("Missing job identity");
+    const location=h?(Array.isArray(j.locationRestrictions)&&j.locationRestrictions.length?j.locationRestrictions.join(", "):"Worldwide"):String(j.jobGeo||"India");
+    const id=h?createHash("sha256").update(new URL(url).pathname).digest("hex").slice(0,32):String(j.id);
+    if(id.length>420)throw new Error("Unexpected job identifier");
+    return {id,title,location,employer:j.companyName,remote:true,url,applyUrl,expiry,postedAt,text:toText(String((h?j.description:j.jobDescription)??""))};
+  });
+}
+async function readFeed(c:Company){
+  const rows=new Map<string,Raw>();
+  for(let page=1;page<=5;page++){
+    const data=await get(c.ats==="jobicy"?"https://jobicy.com/api/jobs?count=100&geo=india":"https://himalayas.app/jobs/api/search?country=India&page="+page);
+    for(const r of feedRows(c,data.jobs)) rows.set(r.id,r);
+    if(!data.jobs.length||c.ats==="jobicy")break;
+  }
+  return [...rows.values()];
+}
+
 /** Every open job at one company. Throws when the board cannot be read, so its jobs are never marked closed by mistake. */
 export async function readBoard(c: Company): Promise<Raw[]> {
+  if(rolling(c.ats))return readFeed(c);
   const reader = READERS[c.ats];
   const all: Raw[] = [];
+  let expected:number|undefined;
   for (let from = 0, total = 1; from < total; from += 100) {
     const data = await get(reader.url(c.board, from));
-    all.push(...reader.read(data, c));
+    const page=reader.read(data,c);
     total = reader.total?.(data) ?? 0;
+    if(reader.total){ expected ??= total; if(total!==expected)throw new Error('Board changed during pagination'); }
+    if(reader.total && (!Number.isSafeInteger(total)||total<0||total>50000||page.length<Math.min(100,total-from)))throw new Error("Incomplete board page");
+    if(page.some(r=>!r.id||r.id==="undefined"||r.id==="null"||!r.title||!/^https:\/\//.test(r.url)||!/^https:\/\//.test(r.applyUrl)))
+      throw new Error("Invalid listing. Keep the previous board snapshot.");
+    all.push(...page);
   }
   const seen = new Set<string>();
-  return all.filter((r) => r.title && /^https:\/\//.test(r.url ?? "") && /^https:\/\//.test(r.applyUrl ?? "") && !seen.has(r.id) && !!seen.add(r.id));
+  const unique=all.filter(r=>!seen.has(r.id)&&!!seen.add(r.id));
+  if(reader.total && unique.length!==expected)throw new Error("Board changed during pagination");
+  return unique;
 }
 
 /** The whole of one job, for boards whose list leaves out the text. */

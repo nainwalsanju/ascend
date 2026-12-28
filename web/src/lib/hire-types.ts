@@ -27,7 +27,7 @@ export type JobInput = Pick<HireJob, "title" | "description" | "level" | "employ
 /** What an employer sees before the person says yes: no name, no contact details, no current company. */
 export type PersonCard = { person: string; title: string; years: string; city: string; country: string; notice: string; skills: string[]; matched: number; asked: number };
 export type Shared = { name: string; email: string; phone: string; city: string; country: string; links: string[]; title: string; company: string; years: string; notice: string; skills: string[]; resume: string; answers: { question: string; answer: string }[]; message: string };
-export type Candidate = { id: string; job_id: string; source: "applied" | "invited"; stage: HireStage; message: string; note: string; created_at: string; updated_at: string; card: PersonCard; shared: Shared | null; has_resume: boolean };
+export type Candidate = { meeting?: import('./workflow').Meeting | null; id: string; job_id: string; source: "applied" | "invited"; stage: HireStage; message: string; note: string; created_at: string; updated_at: string; card: PersonCard; shared: Shared | null; has_resume: boolean };
 
 /** What a person sees about a company's invitation. */
 export type Invitation = { id: string; job_id: string; title: string; company: string; domain: string; website: string; message: string; created_at: string };
