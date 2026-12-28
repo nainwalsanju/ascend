@@ -190,8 +190,8 @@ const card = (r: CardRow, wanted: string[]): PersonCard => ({
 
 export async function listCandidates(company: Company): Promise<Candidate[]> {
   const rows = await query<CardRow & Omit<Candidate, "card" | "shared" | "has_resume"> & { shared: Shared; wanted: string[]; has_resume: boolean }>(
-    `select x.id, x.job_id, x.source, x.stage, x.message, x.note, x.created_at, x.updated_at, x.shared, j.skills as wanted, r.user_id is not null as has_resume, ${CARD}
-     from candidates x join jobs j on j.id = x.job_id join profiles p on p.user_id = x.user_id left join resume_files r on r.user_id = x.user_id
+    `select x.id, x.job_id, x.source, x.stage, x.message, x.note, x.created_at, x.updated_at, x.shared, j.skills as wanted, r.candidate_id is not null as has_resume, ${CARD}
+     from candidates x join jobs j on j.id = x.job_id join profiles p on p.user_id = x.user_id left join submitted_resumes r on r.candidate_id = x.id
      where x.company_id = $1 order by x.created_at desc limit 2000`,
     [company.id],
   );
@@ -220,7 +220,7 @@ export async function noteCandidate(company: Company, id: string, note: string):
 /** The resume of someone who applied to, or said yes to, this company. */
 export async function resumeOf(company: Company, id: string): Promise<{ name: string; pdf: Buffer } | null> {
   const [row] = await query<{ name: string; pdf: Buffer }>(
-    `select r.name, r.pdf from candidates x join resume_files r on r.user_id = x.user_id
+    `select r.name, r.pdf from candidates x join submitted_resumes r on r.candidate_id = x.id
      where x.id = $1 and x.company_id = $2 and x.stage not in ('invited', 'declined') and x.shared->>'resume' <> ''`,
     [uuid(id), company.id],
   );

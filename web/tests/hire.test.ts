@@ -108,6 +108,7 @@ describe.skipIf(!db)("hiring", () => {
     const [said] = await hire.listCandidates(c);
     expect(said).toMatchObject({ stage: "new", source: "invited", has_resume: true, shared: { name: "asha Testperson", email: "asha@example.com", answers: [{ question: "Why us?", answer: "Because" }] } });
     expect(JSON.stringify(said)).not.toContain("99 lakh"); // pay stays private even after a yes
+    await person.saveResume(asha.id, "cv.pdf", "new", [], {}, Buffer.from("%PDF-replacement"));
     expect((await hire.resumeOf(c, said.id))?.pdf.toString()).toBe("%PDF-secret");
     expect(await apply.invitations(asha.id)).toEqual([]);
   });

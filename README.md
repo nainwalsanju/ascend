@@ -17,9 +17,9 @@ It is written for software engineers living in India who want India roles, or re
 | --- | --- | --- |
 | Where | [ascendjobs.vercel.app](https://ascendjobs.vercel.app), code in [`web`](web/README.md) | The rest of this repository |
 | Finds jobs that fit you | Yes, in every kind of work | Yes, software engineering |
-| Gets your answers ready | Yes | Yes, and an AI you choose drafts the longer ones |
+| Gets your answers ready | Up to ten saved jobs, with optional AI drafts | Yes, and an AI you choose drafts the longer ones |
 | Companies can post jobs and find people | Yes | No |
-| Fills in and sends the form | No, you do | Yes, after you approve each one |
+| Fills in and sends the form | Schedule approved Ascend applications or Gmail messages. Finish outside forms yourself. | Yes, after you approve each one |
 | Reads replies in your mailbox | No | Yes |
 | Your data | In your account, until you delete it | Stays on your computer |
 

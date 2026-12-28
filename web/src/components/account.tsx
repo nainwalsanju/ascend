@@ -37,6 +37,7 @@ export function Account({ email, owner, review }: { email: string; owner: Owner 
       <p className="mt-2 text-stone">Signed in as <span className="text-ink">{email}</span></p>
       <button className="btn mt-4" onClick={() => signOut()}><LogOut className="size-5" aria-hidden />Sign out</button>
 
+      {owner && <a className="link mt-4 block" href="/api/desktop-archive" download>Download desktop archive</a>}
       {review && <Review first={review} />}
       {owner && (
         <section className="mt-11">

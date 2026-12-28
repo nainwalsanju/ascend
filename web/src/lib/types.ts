@@ -61,7 +61,7 @@ export type Question = {
   kind: "text" | "long" | "choice" | "file" | "personal";
   answer: string;
   /** Where the answer came from. "none" means only the person can answer it. */
-  from: "you" | "saved" | "resume" | "none";
+  from: "you" | "saved" | "resume" | "none" | "ai" | "edited";
 };
 
 export type Application = {
