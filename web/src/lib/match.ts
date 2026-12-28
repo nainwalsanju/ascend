@@ -10,7 +10,7 @@ const ROW = `j.id, j.company, j.domain, j.title, j.location, j.pay_min, j.pay_ma
 const OPEN = "j.closed_at is null and j.live and (j.expires_at is null or j.expires_at > now())";
 const MATCHED = "(select count(*)::int from unnest(j.skills) s where s = any($1::text[]))";
 
-export type Filters = { text?: string; days?: number; offset?: number; hide?: string[] };
+export type Filters = { exactRole?:boolean; text?: string; days?: number; offset?: number; hide?: string[] };
 
 /**
  * Open jobs this person can take, best match first. A job counts when it is in a country where they can already work,
@@ -20,7 +20,7 @@ export type Filters = { text?: string; days?: number; offset?: number; hide?: st
  */
 export async function findJobs(search: Search, skills: string[], f: Filters = {}): Promise<{ jobs: JobRow[]; total: number }> {
   // "Software Engineer" on its own fits anyone who writes product code
-  const roles = search.roles.some((r) => r === "backend" || r === "fullstack" || r === "frontend") ? [...search.roles, "software"] : search.roles;
+  const roles = !f.exactRole && search.roles.some((r) => r === "backend" || r === "fullstack" || r === "frontend") ? [...search.roles, "software"] : search.roles;
   const rows = await query<JobRow & { total: number }>(
     `with fit as (
        select ${ROW}, ${MATCHED} as matched, cardinality(j.skills) as asked

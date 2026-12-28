@@ -26,6 +26,8 @@ test("the demo goes from a job to its answers to the list of applications", asyn
   await page.goto("/demo");
   if (isMobile) await list(page).getByRole("listitem").first().getByRole("link").click();
   await expect(page.getByRole("heading", { name: "What they ask for" })).toBeVisible();
+  // A phone navigates to the job first. Next can stream its metadata after the content.
+  await expect(page).toHaveTitle(/Demo.*Ascend/);
   await noAxeProblems(page);
 
   await page.getByRole("link", { name: "Get my answers ready" }).click();

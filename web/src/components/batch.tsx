@@ -1,4 +1,5 @@
 "use client";
+import { source } from "@/lib/workflow";
 
 import { CalendarClock, ChevronDown, ClipboardCheck, Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { CopyButton } from "./copy-button";
 export function Batch({ ws }: { ws: Workspace }) {
   const params = useSearchParams();
   const [inbox, setInbox] = useState<Inbox>();
-  const [ids, setIds] = useState<string[]>([]);
+  const [ids, setIds] = useState<string[]>(()=>params.get("job")?[params.get("job")!]:[]);
   const [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(
@@ -94,7 +95,7 @@ export function Batch({ ws }: { ws: Workspace }) {
                     onChange={(e) => setIds(e.target.checked ? [...selected, a.job_id] : selected.filter((x) => x !== a.job_id))}
                   />
                   <span>
-                    <strong className="font-medium">{a.title}</strong> <span className="text-stone">at {a.company}</span>
+                    <strong className="font-medium">{a.title}</strong> <span className="text-stone">at {a.company} · {source(a.job_id)[0]}</span>
                   </span>
                 </label>
               ))}
@@ -134,7 +135,7 @@ export function Batch({ ws }: { ws: Workspace }) {
             to prepare up to ten at a time.
           </p>
         )}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+        <div id="mailbox" className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
           <p className="flex min-w-0 items-center gap-2 text-base [overflow-wrap:anywhere]">
             <Mail aria-hidden className="size-5 shrink-0 text-stone" />
             {inbox.mailbox?.address ?? (inbox.configured ? "Send approved emails with Gmail" : "Gmail sending awaits setup")}
@@ -166,8 +167,8 @@ export function Batch({ ws }: { ws: Workspace }) {
           Drafts and schedules <span className="text-stone">{drafts.length}</span>
         </h2>
       )}
-      {drafts.map((d) => (
-        <Editor key={d.revision} draft={d} ws={ws} mailbox={inbox.mailbox} update={setInbox} />
+      {[...drafts].sort((a,b)=>Number(b.job_id===params.get("job"))-Number(a.job_id===params.get("job"))).map((d) => (
+        <Editor key={d.revision} expanded={params.get("job")===d.job_id} draft={d} ws={ws} mailbox={inbox.mailbox} update={setInbox} />
       ))}
     </section>
   );
@@ -262,7 +263,7 @@ export function Editor({
       <summary className="flex flex-wrap items-center gap-2 p-4">
         <ChevronDown aria-hidden className="size-5 text-stone group-open:rotate-180" />
         <span className="min-w-0 flex-1 basis-48">
-          <strong className="block font-semibold">{job.title}</strong>
+          <strong className="block font-semibold">{job.title}</strong><span className="block text-sm text-lake">{source(job.job_id).join(" · ")}</span>
           {job.company}
         </span>
         <span className={remaining || state === "review" ? "text-trail" : "text-meadow"}>{status}</span>

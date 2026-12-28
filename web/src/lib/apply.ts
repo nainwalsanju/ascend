@@ -7,7 +7,7 @@ import type { Invitation, Shared } from "./hire-types";
 import { getPerson, pauseOutreach, savedAnswers } from "./person";
 import type { Question } from "./types";
 
-/** Applying to jobs posted on Ascend, and answering companies that asked. The person sees exactly what goes out before it does. */
+/** Applying to jobs posted on Ascend, and answering companies that asked. Applicants can review each application or authorize a limited set of native jobs in advance. */
 
 /** The name given at sign-up is used until the profile has one. */
 type Applicant = { id: string; email: string; name?: string };
@@ -48,7 +48,7 @@ export async function send(user: Applicant, jobId: string, answers: Record<strin
 }
 
 /** Also used inside the scheduled delivery transaction, with the exact details reviewed by the candidate. */
-export async function submit(q: typeof query, userId: string, jobId: string, shared: Shared, answers: Record<string, unknown>, message: unknown, revision?: string) {
+export async function submit(q: typeof query, userId: string, jobId: string, shared: Shared, answers: Record<string, unknown>, message: unknown, revision?: string, approvedPdf?: string|null) {
     const user = { id: userId };
     const [job] = await q<Job>(`select j.id, j.company_id, j.questions from jobs j where j.id = $1 and ${OPEN}`, [jobId]);
     if (!job) throw new Refused("This job has closed.");
@@ -70,7 +70,7 @@ export async function submit(q: typeof query, userId: string, jobId: string, sha
     if (rows.length === 0) throw new Refused("You have already applied to this job.");
     if (shared.resume) {
       const copied = await q(`insert into submitted_resumes(candidate_id,name,pdf)
-        select $1,name,pdf from resume_files where user_id=$2 and name=$3 returning 1`, [rows[0].id,userId,shared.resume]);
+        select $1,name,pdf from resume_files where user_id=$2 and name=$3 and ($4 or encode(sha256(pdf),'hex')=$5) returning 1`, [rows[0].id,userId,shared.resume,approvedPdf===undefined,approvedPdf??null]);
       if (!copied.length) throw new Refused("Check your resume before submitting.");
     }
     await q(

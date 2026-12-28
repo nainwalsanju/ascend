@@ -124,7 +124,8 @@ export function ActivityBoard({ ws, messages }: { ws: Workspace; messages: boole
   const items = data ? timeline(data, ws.applications, messages) : [];
   const scheduled = items.filter((i) => i.state === "scheduled");
   const term = search.trim().toLowerCase();
-  const rows = items.filter(
+  const focus=params.get("focus");
+  const rows = [...items].sort((a,b)=> Number(b.id===focus)-Number(a.id===focus)).filter(
     (i) =>
       (status === "all" || i.state === status) &&
       (!day || (i.state === "scheduled" && i.time && dayKey(i.time) === day)) &&
@@ -392,6 +393,7 @@ function ActivityRow({
   commit: Commit;
   reload: () => void;
 }) {
+  const focused=useSearchParams().get("focus")===row.id;
   const Icon = channels[row.channel];
   const { note, receipt, draft, state, time } = row;
   const at = time ? new Date(time) : null;
@@ -418,7 +420,7 @@ function ActivityRow({
               : "Scheduled";
   const active = ws.applications.some((a) => a.job_id === draft?.job_id);
   return (
-    <details className="group/row mb-3 rounded-xl border border-line open:border-lake">
+    <details open={focused} className="group/row mb-3 rounded-xl border border-line open:border-lake">
       <summary className="flex flex-wrap items-center gap-3 p-4 marker:content-none">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-lake-soft text-lake-deep">
           <Icon aria-hidden className="size-5" />

@@ -65,6 +65,7 @@ export type Question = {
 };
 
 export type Application = {
+  meeting?: import('./workflow').Meeting | null;
   job_id: string; stage: Stage; company: string; domain: string; title: string; url: string; note: string;
   applied_at: string | null; updated_at: string; job_open: boolean;
   /** What the company says, for applications sent through Ascend. */

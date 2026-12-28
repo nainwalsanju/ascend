@@ -1,6 +1,7 @@
 "use client";
 
-import { Briefcase, CalendarDays, CircleUser, MessagesSquare, Send, SlidersHorizontal } from "lucide-react";
+import { CandidateTasks } from "./tasks";
+import { ListChecks, Briefcase, CalendarDays, CircleUser, MessagesSquare, Send, SlidersHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { Invitation } from "@/lib/hire-types";
@@ -14,6 +15,7 @@ import { Shell, useSay } from "./shell";
 
 const VIEWS = [
   { id: "jobs", label: "Jobs", icon: Briefcase },
+  { id:"tasks", label:"Tasks", icon:ListChecks },
   { id: "applications", label: "Applications", short: "Apply", icon: Send },
   { id: "schedule", label: "Schedule", short: "Plan", icon: CalendarDays },
   { id: "messages", label: "Messages", short: "Inbox", icon: MessagesSquare },
@@ -36,7 +38,7 @@ type Props = {
 
 export function Workspace({ demo = false, found, actions, account, ...initial }: Props) {
   const params = useSearchParams();
-  const views = VIEWS.filter(v => (v.id !== "account" || account) && (!demo || (v.id !== "schedule" && v.id !== "messages")));
+  const views = VIEWS.filter(v => (v.id !== "account" || account) && (!demo || (v.id !== "tasks" && v.id !== "schedule" && v.id !== "messages")));
   const view = (views.some((v) => v.id === params.get("view")) ? params.get("view") : "jobs") as View;
   const [me, setMe] = useState(initial.me);
   const [stages, setStages] = useState(initial.stages);
@@ -114,7 +116,8 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
       other={{ text: "Looking for people to hire?", href: demo ? "/demo/hire" : "/hire", action: "Post a job" }}
     >
       {view === "jobs" && <Jobs ws={ws} first={found} />}
-      {view === "applications" && <Applications ws={ws} />}
+      {view==="tasks" && <CandidateTasks ws={ws}/>}
+      {view === "applications" && <Applications key={params.get("job")} ws={ws} />}
       {(view === "schedule" || view === "messages") && <ActivityBoard key={view} ws={ws} messages={view==="messages"} />}
       {view === "profile" && <Profile ws={ws} />}
       {view === "account" && account}

@@ -1,6 +1,8 @@
 "use client";
 
-import { Briefcase, Building2, CircleUser, Check, ChevronLeft, Clock, Download, Globe, Link2, Mail, MapPin, Pencil, Phone, Plus, RotateCcw, Search as SearchIcon, Send, UserSearch, X } from "lucide-react";
+import { HiringTasks } from "./tasks";
+import { Brief, Interview } from "./interview";
+import { ListChecks, Briefcase, Building2, CircleUser, Check, ChevronLeft, Clock, Download, Globe, Link2, Mail, MapPin, Pencil, Phone, Plus, RotateCcw, Search as SearchIcon, Send, UserSearch, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -41,7 +43,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
 export function Hire({ initial, actions, account, demo = false }: { initial: HireState; actions: HireActions; account?: React.ReactNode; demo?: boolean }) {
   const params = useSearchParams();
   const asked = params.get("view");
-  const view = asked === "company" || (asked === "account" && account) ? asked : "jobs";
+  const view = asked === "tasks" || asked === "company" || (asked === "account" && account) ? asked : "jobs";
   const [state, setState] = useState(initial);
   const [message, say] = useSay();
   const space = useMemo<HireSpace>(() => ({
@@ -69,13 +71,14 @@ export function Hire({ initial, actions, account, demo = false }: { initial: Hir
       message={message}
       views={[
         { id: "jobs", label: "Jobs", icon: Briefcase, count: waiting, countLabel: "people waiting for an answer" },
+        { id:"tasks",label:"Tasks",icon:ListChecks },
         { id: "company", label: "Company", icon: Building2 },
         ...(account ? [{ id: "account", label: "Account", icon: CircleUser }] : []),
       ]}
       demo={demo ? { text: "This is a demo with a made-up company and made-up people. Nothing is saved or sent.", short: "Demo with made-up people.", href: "/hire", action: "Post your own job" } : undefined}
       other={{ text: "Looking for work yourself?", href: demo ? "/demo" : "/app", action: "Find jobs" }}
     >
-      {view === "account" ? account : view === "company" ? <CompanyView space={space} />
+      {view==="tasks"? <HiringTasks state={state}/> : view === "account" ? account : view === "company" ? <CompanyView space={space} />
         : params.get("new") === "1" ? <JobForm key="new" space={space} />
         : job && params.get("edit") === "1" ? <JobForm key={job.id} space={space} job={job} />
         : job ? <JobView key={job.id} space={space} job={job} />
@@ -229,7 +232,7 @@ function Person({ space, job, c }: { space: HireSpace; job: HireJob; c: Candidat
       <p className="mt-1 text-lg text-stone">{s ? [s.title, s.company && `at ${s.company}`].filter(Boolean).join(" ") : c.stage === "invited" ? "Invited. You see their name and contact details if they say yes." : "Said no to your invitation."}</p>
       {s && <div className="mt-5 flex flex-wrap items-center gap-2.5">
         <label className="sr-only" htmlFor={`${id}-stage`}>Stage for {s.name}</label>
-        <select id={`${id}-stage`} className="field w-auto font-medium" value={c.stage} onChange={(e) => { const stage = e.target.value as HireStage; space.edit(c.id, { stage }, () => space.actions.move(c.id, stage), stage === "new" ? undefined : `Moved. ${first} can see this.`); }}>
+        <select id={`${id}-stage`} className="field w-auto font-medium" value={c.stage} onChange={(e) => { const stage = e.target.value as HireStage; space.edit(c.id, { stage, meeting: stage==="interview"?c.meeting:null }, () => space.actions.move(c.id, stage), stage === "new" ? undefined : `Moved. ${first} can see this.`); }}>
           {MOVES.map((m) => <option key={m} value={m}>{HIRE_STAGES[m]}</option>)}
         </select>
         {c.has_resume && (space.demo ? <button className="btn" onClick={() => space.say("In the demo there is no real resume to open.")}><Download className="size-5" aria-hidden />Resume</button> : <a className="btn" href={`/hire/resume/${c.id}`}><Download className="size-5" aria-hidden />Resume</a>)}
@@ -243,7 +246,9 @@ function Person({ space, job, c }: { space: HireSpace; job: HireJob; c: Candidat
         {s?.phone && <Line icon={Phone}><a className="link" href={`tel:${s.phone.replace(/[^\d+]/g, "")}`}>{s.phone}</a></Line>}
         {s?.links.map((l) => <Line key={l} icon={Globe}><a className="link [overflow-wrap:anywhere]" href={l} target="_blank" rel="noopener noreferrer nofollow">{l.replace(/^https?:\/\/(www\.)?/, "")}</a></Line>)}
       </ul>
+      {s&&c.stage==="interview"&&!space.demo&&<Interview key={c.id} candidate={c.id} title={job.title} meeting={c.meeting}/>}
       <Skills wanted={job.skills} has={s?.skills ?? c.card.skills} />
+      {s&&<Brief hr job={job} company={space.state.company.name} skills={s.skills}/>}
       {c.message && <Part title="Your invitation"><p className="whitespace-pre-line">{c.message}</p></Part>}
       {s?.message && <Part title={`From ${first}`}><p className="whitespace-pre-line">{s.message}</p></Part>}
       {s?.answers.map((a) => <Part key={a.question} title={a.question}><p className="whitespace-pre-line">{a.answer || "No answer."}</p></Part>)}

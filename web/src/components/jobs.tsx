@@ -1,4 +1,6 @@
 "use client";
+import { source } from "@/lib/workflow";
+import { Brief } from "./interview";
 
 import { Banknote, Bookmark, BookmarkCheck, Check, ChevronLeft, Clock, EyeOff, ExternalLink, FileText, Flag, MapPin, MessageCircleReply, Plus, Search as SearchIcon, Send } from "lucide-react";
 import Link from "next/link";
@@ -80,6 +82,7 @@ export function Jobs({ ws, first }: { ws: Workspace; first: Found }) {
             </select>
           </div>
         </div>
+        {shown.some((job) => job.id.startsWith("himalayas:")) && <p className="border-b border-line px-4 py-2 text-sm text-stone sm:px-6">Includes remote jobs from <a className="link" href="https://himalayas.app" target="_blank" rel="noopener noreferrer">Himalayas</a>.</p>}
         {failed && <p role="alert" className="px-4 py-3 text-trail sm:px-6">{state}</p>}
         <ul className={state === "loading" ? "opacity-60" : ""}>
           {shown.map((job) => (
@@ -117,7 +120,7 @@ function Row({ job, open, saved }: { job: JobRow; open: boolean; saved: boolean 
         </span>
         <span className="mt-0.5 block text-stone">{job.company}, {place(job)}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-4 text-[0.9375rem]">
-          {job.here && <span className="font-medium text-meadow">Apply here</span>}
+          {job.here ? <span className="font-medium text-meadow">Apply here</span>:<span className="font-medium text-lake">{source(job.id)[0]}</span>}
           <Match matched={job.matched} asked={job.asked} />
           {pay(job) && <span className="text-stone">{pay(job)}</span>}
         </span>
@@ -146,6 +149,7 @@ function Detail({ id, ws, applying }: { id: string; ws: Workspace; applying: boo
 
   const back = applying ? `?view=jobs&job=${encodeURIComponent(id)}` : "?view=jobs";
   const stage = ws.stages[id];
+  const prep = useSearchParams().get("prep")==="1";
   const have = new Set(ws.me.skills);
 
   return (
@@ -162,6 +166,7 @@ function Detail({ id, ws, applying }: { id: string; ws: Workspace; applying: boo
             <div className="min-w-0">
               <h2 className="text-[1.75rem]">{job.title}</h2>
               <p className="mt-1 text-lg text-stone">{job.company}</p>
+              <p className="mt-1 text-base text-stone">{job.here?"Ascend":<a className="link" href={job.url} target="_blank" rel="noopener noreferrer">{source(job.id)[0]}</a>} · {source(job.id)[1]}</p>
             </div>
           </header>
           {applying ? (job.here ? <ApplyHere job={job} ws={ws} /> : <Apply job={job} ws={ws} />) : (
@@ -207,6 +212,7 @@ function Detail({ id, ws, applying }: { id: string; ws: Workspace; applying: boo
                 </section>
               )}
               <section className="mt-10 max-w-[70ch]">
+                <Brief expanded={prep} job={job} skills={ws.me.skills} />
                 <h3 className="text-xl">About the job</h3>
                 <p className="mt-1 text-stone">{LEVELS[job.level]}{job.employment ? `, ${EMPLOYMENT[job.employment].toLowerCase()}` : ""}</p>
                 <div className={`mt-3 whitespace-pre-line ${all ? "" : "line-clamp-[12]"}`}>{job.description || "The post has no description. Open the original to read more."}</div>

@@ -22,7 +22,7 @@ export function Shell({ views, view, demo, other, message, children }: { views: 
                 href={`?view=${id}`}
                 scroll
                 aria-current={view === id ? "page" : undefined}
-                className="relative flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-[0.8125rem] text-stone hover:text-ink aria-[current=page]:text-lake md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-base md:hover:bg-snow md:aria-[current=page]:bg-lake-soft md:aria-[current=page]:font-medium md:aria-[current=page]:text-lake-deep"
+                className="relative flex flex-col items-center gap-0.5 rounded-lg px-0.5 py-2 text-xs sm:text-[0.8125rem] text-stone hover:text-ink aria-[current=page]:text-lake md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-base md:hover:bg-snow md:aria-[current=page]:bg-lake-soft md:aria-[current=page]:font-medium md:aria-[current=page]:text-lake-deep"
               >
                 <Icon className="size-[1.35rem]" aria-hidden />
                 {short && <span aria-hidden className="md:hidden">{short}</span>}

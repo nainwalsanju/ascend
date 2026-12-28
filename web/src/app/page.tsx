@@ -38,7 +38,7 @@ export default async function Landing() {
             <h2 className="text-3xl">Looking for work</h2>
             <dl className="max-w-2xl space-y-8 text-lg [&_dd]:mt-1 [&_dd]:text-stone [&_dt]:font-semibold">
               <div><dt>Upload your resume</dt><dd>Ascend finds your skills in it and counts how many each job asks for. You see which ones match and which are missing.</dd></div>
-              <div><dt>Answer each question once</dt><dd>It reads the company&rsquo;s real application form and gets your answers ready to copy. For jobs posted here, you apply in one step.</dd></div>
+              <div><dt>Answer each question once</dt><dd>Ascend prepares answers for supported forms. See what needs your review in Tasks, alongside interview invitations and replies.</dd></div>
               <div><dt>Let companies ask you</dt><dd>If you switch it on, companies that are hiring can find you by your skills. They learn your name only when you say yes.</dd></div>
               <div><dt>Follow every application</dt><dd>One list from saved to offer. For jobs posted here, you see what the company decided.</dd></div>
             </dl>
@@ -61,7 +61,7 @@ export default async function Landing() {
             <h2 className="text-3xl">What it will not do</h2>
             <ul className="max-w-2xl space-y-5 text-lg text-stone [&_strong]:font-semibold [&_strong]:text-ink">
               <li><strong>Charge you for finding work.</strong> If anyone asks you for money to get a job, it is a scam. Report it and we take it down.</li>
-              <li><strong>Apply without you.</strong> Only you press send.</li>
+              <li><strong>Apply without permission.</strong> Auto-apply starts off. You can set a daily limit for eligible Ascend jobs. You submit outside forms yourself.</li>
               <li><strong>Guess.</strong> If you have not told Ascend something, it asks. Questions about gender, race or health are always left to you.</li>
               <li><strong>Keep you in.</strong> Download everything you stored, or delete it, from your account page.</li>
             </ul>

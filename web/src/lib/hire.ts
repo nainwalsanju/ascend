@@ -190,7 +190,8 @@ const card = (r: CardRow, wanted: string[]): PersonCard => ({
 
 export async function listCandidates(company: Company): Promise<Candidate[]> {
   const rows = await query<CardRow & Omit<Candidate, "card" | "shared" | "has_resume"> & { shared: Shared; wanted: string[]; has_resume: boolean }>(
-    `select x.id, x.job_id, x.source, x.stage, x.message, x.note, x.created_at, x.updated_at, x.shared, j.skills as wanted, r.candidate_id is not null as has_resume, ${CARD}
+    `select x.id, x.job_id, x.source, x.stage, x.message, x.note, x.created_at, x.updated_at, x.shared,
+       case when x.stage='interview' then (select to_jsonb(i)-'candidate_id' from interviews i where i.candidate_id=x.id) end as meeting, j.skills as wanted, r.candidate_id is not null as has_resume, ${CARD}
      from candidates x join jobs j on j.id = x.job_id join profiles p on p.user_id = x.user_id left join submitted_resumes r on r.candidate_id = x.id
      where x.company_id = $1 order by x.created_at desc limit 2000`,
     [company.id],
@@ -199,18 +200,22 @@ export async function listCandidates(company: Company): Promise<Candidate[]> {
     const said = r.stage !== "invited" && r.stage !== "declined";
     return {
       id: r.id, job_id: r.job_id, source: r.source, stage: r.stage, message: r.message, note: r.note, created_at: r.created_at, updated_at: r.updated_at,
-      card: card(r, r.wanted), shared: said ? r.shared : null, has_resume: said && r.has_resume && !!r.shared.resume,
+      meeting: r.meeting, card: card(r, r.wanted), shared: said ? r.shared : null, has_resume: said && r.has_resume && !!r.shared.resume,
     };
   });
 }
 
 export async function moveCandidate(company: Company, id: string, stage: HireStage): Promise<void> {
   if (!MOVES.includes(stage)) throw new Refused("Choose a stage from the list.");
-  await query(
+  await transaction(async q => {
+  const changed = await q(
     `update candidates set stage = $3, updated_at = now(), answered_at = case when $3 = 'new' then answered_at else coalesce(answered_at, now()) end
-     where id = $1 and company_id = $2 and stage not in ('invited', 'declined')`,
+     where id = $1 and company_id = $2 and stage not in ('invited', 'declined') returning id`,
     [uuid(id), company.id, stage],
   );
+  if(!changed.length)return;
+  if(stage!=="interview") await q("delete from interviews where candidate_id=$1",[id]);
+  });
 }
 
 export async function noteCandidate(company: Company, id: string, note: string): Promise<void> {

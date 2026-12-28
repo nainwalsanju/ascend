@@ -18,8 +18,9 @@ export default function Privacy() {
             <li>Your resume: its text, and the PDF itself if it is 2 MB or smaller.</li>
           </ul>
           <h3>What companies see</h3><ul>
-            <li>Nothing, until you choose one of the two below. Both start switched off.</li>
-            <li>If you apply to a job posted on Ascend, that company gets exactly what the page shows you before you send it. Take the application back and they lose access.</li>
+            <li>You choose when to share your details. Discovery and daily matching start switched off.</li>
+            <li>For a manual application, the company sees the details you review before sending. Withdrawing removes its access.</li>
+            <li>If you turn on auto-apply, eligible Ascend employers receive your saved PDF, name, contact details, location, links, employment details, skills and notice period, up to your daily limit. A profile or PDF change pauses automatic applications until you confirm again.</li>
             <li>If you let companies find you, approved companies see your job title, city, country, years of experience, notice period and skills. They do not see your name, contact details, current company, pay or resume unless you say yes to them.</li>
             <li>You submit outside forms on the company&rsquo;s site. If you approve a scheduled email, only its subject and body go to the address you entered, from your connected account.</li>
             <li>A company may have saved your details on its own computers while it had access. Ascend cannot remove those, so ask the company.</li>
@@ -27,6 +28,10 @@ export default function Privacy() {
         </section>
         <section><h2>If you are hiring</h2><p>Ascend keeps your company&rsquo;s details, logo, jobs, notes and invitations, your email, and a record of payments if you make any. Your company, jobs and logo are public once approved. Your email is seen only by the person who checks new companies. Card details go to the payment company and never reach Ascend.</p></section>
         <section><h2>Where it is kept</h2><p>In a database run by Neon in Singapore, on a website run by Vercel. Neon also sends the sign-in codes. Both process it on Ascend&rsquo;s behalf.</p></section>
+        <section><h2>Daily matching and interviews</h2>
+          <p>Ascend stores your automation choices and run history in your private account. Turn off future searches in Tasks. Review any separately scheduled emails in Applications and Messages.</p>
+          <p>Only you and the hiring team for that application see the proposed time, instructions and replies. Withdrawing the application removes the interview from Ascend. Remove any downloaded calendar copies yourself.</p>
+        </section>
         <section><h2>Application drafts</h2><p>Your drafts, schedules and imported desktop archive are private to your account. If you choose AI drafting, Vercel AI Gateway and its model provider receive skill tags, years of experience, question types and supported skill choices. They receive no contact details, saved answers or resume text. Review suggestions before using them.</p>
           <p>Connecting Gmail lets Ascend verify your Google address and send messages you approve. Ascend stores that address and an encrypted authorization token until you disconnect or delete your account. Ascend cannot read your inbox through this connection. Disconnect under Applications to cancel pending emails. You can also revoke access in your Google account. Messages already sent remain in Gmail and with recipients.</p>
           <p>Messages stores the recipient, sender, text, job, dates and status in your private account. You can export these records or delete your account. LinkedIn reminders stay in Ascend. You open the profile and send the message yourself.</p>
