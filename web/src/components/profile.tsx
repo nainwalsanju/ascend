@@ -27,7 +27,7 @@ export function Profile({ ws }: { ws: Workspace }) {
         ws.attempt(() => ws.actions.saveSearch(search)).then((ok) => ok || ws.setMe(before));
       }} /></Section>
       <Section title="Let companies find you"><Findable ws={ws} /></Section>
-      <Section title="About you" hint="Application forms ask for these again and again. Leave out anything you would rather type yourself."><FactsForm key={round} ws={ws} /></Section>
+      <Section id="about" title="About you" hint="Application forms ask for these again and again. Leave out anything you would rather type yourself."><FactsForm key={round} ws={ws} /></Section>
     </div>
   );
 }

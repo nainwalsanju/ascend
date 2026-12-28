@@ -20,6 +20,10 @@ export function Applications({ ws }: { ws: Workspace }) {
   return (
     <div className="max-w-4xl px-4 pt-5 pb-16 sm:px-6 lg:px-10">
       <h1 className="text-3xl">Your applications</h1>
+      {!ws.demo && <div className="mt-3 flex flex-wrap gap-2">
+        <Link className="btn" href="?view=schedule">View schedule</Link>
+        <Link className="btn" href="?view=messages">Messages</Link>
+      </div>}
       <Invitations ws={ws} />
       {!ws.demo && <Batch ws={ws} />}
       {list.length === 0 ? (
@@ -58,6 +62,7 @@ function Item({ a, ws }: { a: Application; ws: Workspace }) {
           <p className="text-stone">
             {a.company}{a.applied_at ? `, sent ${ago(a.applied_at).toLowerCase()}` : ""}{!a.job_open && a.stage !== "closed" ? ". The post has been taken down." : ""}
           </p>
+          {!ws.demo && a.stage !== "closed" && <Link className="link inline-block py-1 text-base" href={`?view=messages&job=${encodeURIComponent(a.job_id)}`}>Write a message</Link>}
           {a.their_stage && <p className={a.their_stage === "no" || a.their_stage === "new" ? "text-stone" : "font-medium text-meadow"}>{a.their_stage === "new" ? `${a.company} has not answered yet.` : `${a.company}: ${THEIR_STAGES[a.their_stage]}${a.their_date ? `, ${ago(a.their_date).toLowerCase()}` : ""}`}</p>}
         </div>
         <div className="flex items-center gap-2">

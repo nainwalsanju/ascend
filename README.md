@@ -19,7 +19,8 @@ It is written for software engineers living in India who want India roles, or re
 | Finds jobs that fit you | Yes, in every kind of work | Yes, software engineering |
 | Gets your answers ready | Up to ten saved jobs, with optional AI drafts | Yes, and an AI you choose drafts the longer ones |
 | Companies can post jobs and find people | Yes | No |
-| Fills in and sends the form | Schedule approved Ascend applications or Gmail messages. Finish outside forms yourself. | Yes, after you approve each one |
+| Fills in and sends the form | Schedule approved Ascend applications or Gmail messages. The [Chrome helper](web/form-helper) can fill selected fields on supported outside forms. You submit those forms. | Yes, after you approve each one |
+| Tracks outreach | Schedule and Messages show drafts, upcoming sends, manual LinkedIn reminders and history | Use the desktop tracker |
 | Reads replies in your mailbox | No | Yes |
 | Your data | In your account, until you delete it | Stays on your computer |
 

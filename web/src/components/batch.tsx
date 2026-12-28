@@ -174,16 +174,18 @@ export function Batch({ ws }: { ws: Workspace }) {
 }
 
 const origins = { saved: "Saved", you: "Profile", ai: "AI draft", edited: "Edited", resume: "Resume", none: "Needs you" };
-function Editor({
+export function Editor({
   draft,
   ws,
   mailbox,
   update,
+  expanded,
 }: {
   draft: Draft;
   ws: Workspace;
   mailbox: Inbox["mailbox"];
   update: (inbox: Inbox) => void;
+  expanded?: boolean;
 }) {
   const { data, state } = draft;
   const job = ws.applications.find((a) => a.job_id === draft.job_id)!;
@@ -211,7 +213,7 @@ function Editor({
       const r = await changeDraft(draft.revision, { answers, mail, message }, decision);
       if (r.inbox) {
         update(r.inbox);
-        if (decision.kind === "confirmed") {
+        if (decision.kind === "confirmed" || decision.kind === "external") {
           window.location.reload();
           return;
         }
@@ -251,7 +253,12 @@ function Editor({
       void act({ kind, due: date.toISOString(), mailbox: mailbox?.version });
   }
   return (
-    <details className="group mb-3 rounded-xl border border-line">
+    <details
+      open={expanded}
+      className="group mb-3 rounded-xl border border-line"
+      data-ascend-form={!data.shared && state === "draft" && data.url ? data.url : undefined}
+      data-ascend-title={job.title + " · " + job.company}
+    >
       <summary className="flex flex-wrap items-center gap-2 p-4">
         <ChevronDown aria-hidden className="size-5 text-stone group-open:rotate-180" />
         <span className="min-w-0 flex-1 basis-48">
@@ -285,8 +292,7 @@ function Editor({
         )}
         {scheduled && (
           <p className="mb-4 font-medium">
-            Eligible after {new Date(draft.due_at!).toLocaleString()}.{" "}
-            Queued for the next available daily run.{" "}
+            Eligible after {new Date(draft.due_at!).toLocaleString()}. Queued for the next available daily run.{" "}
             <button className="btn" disabled={busy} onClick={() => act({ kind: "cancel" })}>
               Cancel schedule
             </button>
@@ -330,6 +336,8 @@ function Editor({
                 <span className="block text-stone">{q.answer || "Attach on the employer’s site."}</span>
               ) : q.options.length ? (
                 <select
+                  data-ascend-key={q.key}
+                  data-ascend-label={q.label}
                   disabled={locked}
                   className="field mt-2"
                   value={answers[i]}
@@ -342,6 +350,8 @@ function Editor({
                 </select>
               ) : (
                 <textarea
+                  data-ascend-key={q.key}
+                  data-ascend-label={q.label}
                   className="field mt-2"
                   rows={q.kind === "long" ? 3 : 1}
                   disabled={locked}
@@ -386,14 +396,48 @@ function Editor({
           </label>
         ) : (
           data.url && (
-            <a className="btn" href={data.url} target="_blank" rel="noopener noreferrer">
-              Open employer form
-            </a>
+            <div className="space-y-3">
+              <a className="btn" href={data.url} target="_blank" rel="noopener noreferrer">
+                Open employer form
+              </a>
+              {!locked && (
+                <button
+                  className="btn btn-quiet whitespace-normal"
+                  onClick={() => {
+                    if (window.confirm("Already submitted on the employer’s site? This only updates your tracker."))
+                      void act({ kind: "external" });
+                  }}
+                >
+                  I submitted on the employer site
+                </button>
+              )}
+              {!locked && (
+                <p className="text-base text-stone">
+                  On desktop, open the{" "}
+                  <a
+                    className="link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="https://github.com/nainwalsanju/ascend/tree/main/web/form-helper"
+                  >
+                    optional Chrome helper
+                  </a>{" "}
+                  with just this draft expanded. Choose answers, open the job form and click the helper again to fill empty fields.
+                  Review and submit on the employer’s site.
+                </p>
+              )}
+            </div>
           )
         )}
-        {(mailbox || draft.channel === "gmail") && (
-          <details className="my-5" open={draft.channel === "gmail"}>
+        {(state === "draft" || draft.channel === "gmail") && (
+          <details className="my-5" open={draft.channel === "gmail" || (expanded && !!mail.to)}>
             <summary className="font-semibold">Application email</summary>
+            {!!(state === "draft" ? mailbox?.address : data.sender) && (
+              <p>From {state === "draft" ? mailbox?.address : data.sender}</p>
+            )}
+            {!mailbox && state === "draft" && (
+              <p className="mt-2 text-lake">You can save this draft now. Connect Gmail to schedule it.</p>
+            )}
             <p className="my-2 text-stone">
               Only this email will go to the address you enter. No attachments or form answers are added. Use this when the employer
               accepts applications by email.

@@ -1,21 +1,24 @@
 "use client";
 
-import { Briefcase, CircleUser, Send, SlidersHorizontal } from "lucide-react";
+import { Briefcase, CalendarDays, CircleUser, MessagesSquare, Send, SlidersHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { Invitation } from "@/lib/hire-types";
 import type { Application } from "@/lib/types";
 import type { Actions, Found, Me, SavedAnswer, Workspace as WS } from "./api";
 import { Applications } from "./applications";
+import { ActivityBoard } from "./activity-board";
 import { Jobs } from "./jobs";
 import { Profile } from "./profile";
 import { Shell, useSay } from "./shell";
 
 const VIEWS = [
   { id: "jobs", label: "Jobs", icon: Briefcase },
-  { id: "applications", label: "Applications", icon: Send },
+  { id: "applications", label: "Applications", short: "Apply", icon: Send },
+  { id: "schedule", label: "Schedule", short: "Plan", icon: CalendarDays },
+  { id: "messages", label: "Messages", short: "Inbox", icon: MessagesSquare },
   { id: "profile", label: "Profile", icon: SlidersHorizontal },
-  { id: "account", label: "Account", icon: CircleUser },
+  { id: "account", label: "Account", short: "Me", icon: CircleUser },
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
 
@@ -33,7 +36,8 @@ type Props = {
 
 export function Workspace({ demo = false, found, actions, account, ...initial }: Props) {
   const params = useSearchParams();
-  const view = (VIEWS.some((v) => v.id === params.get("view")) ? params.get("view") : "jobs") as View;
+  const views = VIEWS.filter(v => (v.id !== "account" || account) && (!demo || (v.id !== "schedule" && v.id !== "messages")));
+  const view = (views.some((v) => v.id === params.get("view")) ? params.get("view") : "jobs") as View;
   const [me, setMe] = useState(initial.me);
   const [stages, setStages] = useState(initial.stages);
   const [applications, setApplications] = useState(initial.applications);
@@ -105,12 +109,13 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
     <Shell
       view={view}
       message={message}
-      views={VIEWS.filter((v) => v.id !== "account" || account).map((v) => ({ ...v, count: v.id === "applications" ? waiting : 0, countLabel: "waiting for you" }))}
+      views={views.map((v) => ({ ...v, count: v.id === "applications" ? waiting : 0, countLabel: "waiting for you" }))}
       demo={demo ? { text: "This is a demo with a made-up person. Nothing is saved or sent.", short: "Demo with a made-up person.", href: "/auth/sign-up", action: "Create your account" } : undefined}
       other={{ text: "Looking for people to hire?", href: demo ? "/demo/hire" : "/hire", action: "Post a job" }}
     >
       {view === "jobs" && <Jobs ws={ws} first={found} />}
       {view === "applications" && <Applications ws={ws} />}
+      {(view === "schedule" || view === "messages") && <ActivityBoard key={view} ws={ws} messages={view==="messages"} />}
       {view === "profile" && <Profile ws={ws} />}
       {view === "account" && account}
     </Shell>

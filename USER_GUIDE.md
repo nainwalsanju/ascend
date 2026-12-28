@@ -8,6 +8,12 @@ Open Profile to search and edit saved answers. Entries marked for review stay ou
 
 Submit outside forms on the employer’s site. For jobs posted here, review what the employer will receive and choose a time. If the employer accepts email, connect Gmail and enter the recipient, subject and message. An email sends only that text. Check your local time before confirming. The daily run may deliver the next day. You can cancel until processing starts. Check uncertain deliveries before scheduling anything again.
 
+Open **Schedule** to see the next daily check, filter by day or channel and inspect each job before it goes out. Cancel a schedule to edit it or choose a new time. If delivery is uncertain, check Gmail Sent or your applications before recording the outcome.
+
+Use **Messages** to write to a recruiter about a job. Choose Gmail or LinkedIn, enter a recipient and review the text. A Gmail outreach message leaves the job stage unchanged. A LinkedIn reminder appears inside Ascend. Copy the draft, open the recipient’s profile, send it on LinkedIn and mark it sent yourself. Messages shows outgoing activity only.
+
+The [optional Chrome helper](web/form-helper) fills selected fields on supported Greenhouse, Lever and Ashby forms. It skips uploads and existing answers. Check the form, submit it on the employer’s site and record the result back in Ascend.
+
 ## The dashboard
 
 Open http://127.0.0.1:8085 and sign in.

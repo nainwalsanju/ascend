@@ -11,6 +11,7 @@ export type DraftData = {
   mail: Mail;
   fingerprint: string;
   mailbox?: string;
+  sender?: string;
 };
 export type Draft = {
   job_id: string;
@@ -19,8 +20,9 @@ export type Draft = {
   state: "draft" | "scheduled" | "review" | "sent";
   channel: "ascend" | "gmail" | null;
   due_at: string | null;
+  started_at?: string | null;
 };
 export type Edits = { answers: string[]; mail: Mail; message: string };
 export type Decision =
-  { kind: "save" | "cancel" | "discard" | "unsent" | "confirmed" } | { kind: "ascend" | "gmail"; due: string; mailbox?: string };
+  { kind: "save" | "cancel" | "discard" | "unsent" | "confirmed" | "external" } | { kind: "ascend" | "gmail"; due: string; mailbox?: string };
 export type Inbox = { drafts: Draft[]; mailbox?: { address: string; version: string }; configured: boolean };

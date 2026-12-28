@@ -4,7 +4,7 @@ Ascend finds software engineering jobs that suit you, fills in the application f
 
 **Who it is for:** software engineers living in India who want India roles or remote roles open worldwide. Its screening rules are written for that. It scans company careers pages hosted on Greenhouse, Ashby and Lever.
 
-The website has a separate account. Its Applications page prepares up to ten saved jobs and can schedule approved applications and Gmail messages. Desktop automation runs independently. Avoid scheduling the same job in both places.
+The website has a separate account. Applications prepares up to ten saved jobs. Schedule shows approved sends and their history. Messages holds Gmail outreach and LinkedIn drafts. You send LinkedIn messages and submit outside forms yourself. Desktop automation runs independently. Avoid scheduling the same job in both places.
 
 ## Install
 
