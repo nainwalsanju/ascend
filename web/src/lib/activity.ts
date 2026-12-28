@@ -34,7 +34,9 @@ export function timeline(data: Activity, applications: Application[], messages: 
       label: email ? "Application email" : d.data.shared ? "Ascend application" : "Employer form",
       detail: email
         ? d.data.mail.to || "Choose a recipient"
-        : answered + " answers filled · " + (d.data.shared ? "Direct submission" : "Finish on employer site"),
+        : answered +
+          (answered === 1 ? " answer filled · " : " answers filled · ") +
+          (d.data.shared ? "Direct submission" : "Finish on employer site"),
       time: d.started_at ?? d.due_at,
       state: d.state,
       channel: email ? "gmail" : d.data.shared ? "ascend" : "outside",
