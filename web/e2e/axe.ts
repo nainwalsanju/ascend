@@ -3,6 +3,8 @@ import { expect, type Page } from "@playwright/test";
 
 /** WCAG 2.2 AA problems on the page as it stands now. */
 export async function noAxeProblems(page: Page) {
+  // Next can stream the title after the page content during navigation.
+  await expect(page).toHaveTitle(/Ascend/);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   const found = violations.flatMap((v) =>
     v.nodes

@@ -70,6 +70,7 @@ test("a daily match becomes a private interview with a reply and a calendar file
     await page.goto("/hire?view=tasks");
     await page.getByRole("link", { name: "Open applicant" }).click();
     await page.getByLabel(/Stage for Sam/).selectOption("interview");
+    await expect(page.getByText("Moved. Sam can see this.")).toBeVisible();
     await page.getByText("Interview guide", { exact: true }).click();
     const next = await page.evaluate(() => {
       const t = new Date(Date.now() + 86400000 * 3);
