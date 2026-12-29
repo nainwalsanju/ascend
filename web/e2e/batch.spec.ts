@@ -43,6 +43,7 @@ test("find, edit and reuse an answer across ten jobs, then resume a draft", asyn
     await page.getByLabel("Edit answer").fill("New answer");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("New answer", { exact: true })).toBeVisible();
+    await expect(page.getByRole("status").getByText("Answer updated.", { exact: true })).toBeVisible();
     await noAxeProblems(page);
     await page.goto("/app?view=applications");
     await page.getByRole("button", { name: "Select first 10" }).click();
