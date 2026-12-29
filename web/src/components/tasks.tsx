@@ -9,6 +9,7 @@ import { runAfter } from "@/lib/activity";
 import { source, sources, type Settings } from "@/lib/workflow";
 import { LEVELS, ROLES } from "@/lib/classify";
 import { ago, countryName } from "./ui";
+import { Agenda, AssessmentPanel, PlanFields } from "./updates";
 import { Interview } from "./interview";
 
 type Data = Awaited<ReturnType<typeof taskData>>;
@@ -18,11 +19,27 @@ type Item = {
   detail: string;
   action: string;
   href: string;
+  id?: string;
   body?: ReactNode;
 };
 const groups = ["Check first", "To do", "Waiting"] as const;
 function Queue({ items }: { items: Item[] }) {
   const [filter, set] = useState<string>("All");
+  useEffect(() => {
+    const jump = () => {
+      if (location.hash.startsWith("#exercise-") || location.hash.startsWith("#work-")) {
+        set("All");
+        const target = location.hash.slice(1);
+        requestAnimationFrame(() =>
+          document.querySelectorAll<HTMLElement>("li[id]").forEach((row) => {
+            if (encodeURIComponent(row.id) === target || row.id === target) row.scrollIntoView();
+          }),
+        );
+      }
+    };
+    window.addEventListener("hashchange", jump);
+    return () => window.removeEventListener("hashchange", jump);
+  }, []);
   const visible = groups.filter((g) => filter === "All" || filter === g);
   return (
     <section className="min-w-0 flex-1" aria-label="Tasks">
@@ -50,7 +67,7 @@ function Queue({ items }: { items: Item[] }) {
               </h2>
               <ul className="divide-y divide-line">
                 {rows.map((t, n) => (
-                  <li key={t.href + n} className="py-3">
+                  <li id={t.id} key={t.href + n} className="py-3">
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <div className="min-w-0 flex-1 basis-60">
                         <p className="font-semibold">{t.title}</p>
@@ -120,6 +137,17 @@ export function HiringTasks({ state }: { state: HireState }) {
     const j = jobs.find((j) => j.id === c.job_id);
     if (!j || !["new", "shortlist", "interview", "offer", "invited"].includes(c.stage)) continue;
     if (c.stage === "invited" && (!j.open || !j.live)) continue;
+    if (c.assessment && c.shared)
+      items.push({
+        group: c.assessment.status === "pending" ? "Waiting" : "Check first",
+        title: c.shared.name + " · " + j.title,
+        detail:
+          c.assessment.title +
+          " · " +
+          { pending: "Awaiting response", done: "Reported complete", declined: "Declined" }[c.assessment.status],
+        href: "?view=jobs&job=" + encodeURIComponent(j.id) + "&person=" + encodeURIComponent(c.id) + "#assessment",
+        action: "Review assessment",
+      });
     const m = c.meeting;
     const expired = m?.status === "proposed" && Date.parse(m.starts) <= opened;
     const pending = c.stage === "invited" || (m?.status === "proposed" && !expired);
@@ -161,7 +189,9 @@ export function HiringTasks({ state }: { state: HireState }) {
         {company.name} · Review applicants, reply to interview requests and check role approvals. Hiring decisions stay with your
         team.
       </p>
-      <Queue items={items} />
+      <div className="desk-card">
+        <Queue items={items} />
+      </div>
     </div>
   );
 }
@@ -205,8 +235,19 @@ function tasks(ws: Workspace, { data, agent }: Data) {
     const job = encodeURIComponent(a.job_id);
     const m = a.meeting;
     if (a.stage === "closed") continue;
+    if (a.assessment)
+      items.push({
+        group: a.assessment.status === "pending" ? "Check first" : "Waiting",
+        id: "exercise-" + a.job_id,
+        title,
+        detail: board + "Assessment",
+        action: "Prepare for the role",
+        href: "?view=jobs&job=" + job + "&prep=1",
+        body: <AssessmentPanel task={a.assessment} />,
+      });
     if (a.their_stage === "interview" || a.stage === "interview") {
       items.push({
+        id: "work-" + a.job_id,
         group: m?.status === "change" ? "Waiting" : m?.status === "proposed" ? "Check first" : "To do",
         title,
         detail:
@@ -317,6 +358,9 @@ export function CandidateTasks({ ws }: { ws: Workspace }) {
       live = false;
     };
   }, []);
+  useEffect(() => {
+    if (bundle && location.hash === "#inbox") document.getElementById("inbox")?.scrollIntoView();
+  }, [bundle]);
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 [overflow-wrap:anywhere] sm:px-7 lg:px-9">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -324,9 +368,14 @@ export function CandidateTasks({ ws }: { ws: Workspace }) {
           <h1 className="text-4xl">Your tasks</h1>
           <p className="mt-1 text-stone">Review applications, replies and interviews in one place.</p>
         </div>
-        <button className="btn" onClick={() => window.location.reload()}>
-          Refresh
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <a className="btn btn-main" href="#automation">
+            Search settings
+          </a>
+          <button className="btn" onClick={() => window.location.reload()}>
+            Refresh
+          </button>
+        </div>
       </header>
       {error ? (
         <p role="alert">Could not load your tasks. Refresh to try again.</p>
@@ -334,11 +383,14 @@ export function CandidateTasks({ ws }: { ws: Workspace }) {
         <p role="status">Checking your applications…</p>
       ) : (
         <>
-          <div className="flex flex-col gap-7 lg:flex-row">
-            <aside className="order-first min-w-0 lg:order-last lg:w-[22rem]">
+          <Agenda apps={ws.applications} data={bundle.data} updates={bundle.updates} />
+          <div className="flex flex-col items-start gap-5 lg:flex-row">
+            <aside className="order-last w-full min-w-0 lg:w-[22rem]">
               <Automation agent={bundle.agent} />
             </aside>
-            <Queue items={tasks(ws, bundle)} />
+            <div className="desk-card w-full min-w-0 flex-1">
+              <Queue items={tasks(ws, bundle)} />
+            </div>
           </div>
           <Coverage agent={bundle.agent} />
         </>
@@ -348,7 +400,15 @@ export function CandidateTasks({ ws }: { ws: Workspace }) {
 }
 function Automation({ agent }: { agent: Data["agent"] }) {
   const { config, paused, runs } = agent;
-  const [draft, set] = useState<Settings>(config);
+  const [draft, set] = useState<Settings>(() => ({
+    ...config,
+    plan: config.plan ?? {
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      days: [1, 2, 3, 4, 5, 6, 7],
+      time: "09:00",
+      mail: "10:00",
+    },
+  }));
   const [agreed, agree] = useState(false);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
@@ -384,10 +444,19 @@ function Automation({ agent }: { agent: Data["agent"] }) {
             config.daily +
             (config.daily === 1 ? " match" : " matches") +
             " · Next check around " +
-            runAfter(now, true, ran).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) +
+            (config.next ? new Date(config.next) : runAfter(now, true, ran)).toLocaleString("en-GB", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }) +
             " local time."
           : "Find matching jobs and prepare answers from your profile and saved answers."}
       </p>
+      {config.missed && (
+        <p className="mt-2 text-sm" role="status">
+          Missed check · {new Date(config.missed).toLocaleString()}. The worker was over an hour late. You can still run a search
+          if you have not run one today.
+        </p>
+      )}
       {paused && <p className="mt-2 font-medium">Your profile changed. Save your settings again to resume.</p>}
       <details className="mt-3" open={paused}>
         <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium text-lake-deep">
@@ -441,8 +510,24 @@ function Automation({ agent }: { agent: Data["agent"] }) {
         <p className="mt-3 text-base">
           Matches from the last 30 days need at least one shared skill. Outside forms always need your final submission.
         </p>
+        {draft.plan && draft.mode !== "off" && (
+          <PlanFields
+            value={draft.plan}
+            change={(plan) => {
+              set({ ...draft, plan });
+              agree(false);
+            }}
+          />
+        )}
         <label className="my-4 flex gap-2 text-base">
-          <input type="checkbox" checked={draft.ai} onChange={(e) => set({ ...draft, ai: e.target.checked })} />
+          <input
+            type="checkbox"
+            checked={draft.ai}
+            onChange={(e) => {
+              set({ ...draft, ai: e.target.checked });
+              agree(false);
+            }}
+          />
           Suggest answers using AI with skills and years only. I will review them.
         </label>
         {draft.mode === "apply" && (
@@ -460,7 +545,11 @@ function Automation({ agent }: { agent: Data["agent"] }) {
         )}
         <button
           className="btn btn-main"
-          disabled={busy || (draft.mode === "apply" && !agreed)}
+          disabled={
+            busy ||
+            (draft.mode !== "off" && (!draft.plan?.days.length || !draft.plan.time || !draft.plan.mail)) ||
+            (draft.mode === "apply" && !agreed)
+          }
           onClick={() => run(() => saveSettings(draft, agreed, agent.version))}
         >
           Save automation

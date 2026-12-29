@@ -26,6 +26,20 @@ const question = (label: string, options: string[] = []): Question => ({
   options,
 });
 
+it("uses listed skills for simple yes choices and never guesses experience, eligibility or a negative", async () => {
+  const labels = [
+    "Do you have experience with python?",
+    "Do you have experience with SQL?",
+    "Do you have 3 years of experience with Python?",
+    "Are you authorized to work in Python?",
+    "Have you used Python?",
+  ];
+  const questions = labels.map((x) => question(x, ["YES", "No"]));
+  questions[4].kind = "personal";
+  await suggest({ skills: ["Python"], jobs: [{ skills: ["SQL"], questions }] });
+  expect(questions.map((q) => q.answer)).toEqual(["YES", "", "", "", ""]);
+  expect(questions[0].from).toBe("you");
+});
 it("sends only recognized skills, years and safe intents, rejecting unsupported options and injected output", async () => {
   const questions = [
     question("Why us?"),

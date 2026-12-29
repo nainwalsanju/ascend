@@ -1,6 +1,8 @@
 "use client";
 
 import { HiringTasks } from "./tasks";
+import { AssessmentPanel } from "./updates";
+import {safeLink} from "@/lib/update-types";
 import { Brief, Interview } from "./interview";
 import { ListChecks, Briefcase, Building2, CircleUser, Check, ChevronLeft, Clock, Download, Globe, Link2, Mail, MapPin, Pencil, Phone, Plus, RotateCcw, Search as SearchIcon, Send, UserSearch, X } from "lucide-react";
 import Link from "next/link";
@@ -232,7 +234,7 @@ function Person({ space, job, c }: { space: HireSpace; job: HireJob; c: Candidat
       <p className="mt-1 text-lg text-stone">{s ? [s.title, s.company && `at ${s.company}`].filter(Boolean).join(" ") : c.stage === "invited" ? "Invited. You see their name and contact details if they say yes." : "Said no to your invitation."}</p>
       {s && <div className="mt-5 flex flex-wrap items-center gap-2.5">
         <label className="sr-only" htmlFor={`${id}-stage`}>Stage for {s.name}</label>
-        <select id={`${id}-stage`} className="field w-auto font-medium" value={c.stage} onChange={(e) => { const stage = e.target.value as HireStage; space.edit(c.id, { stage, meeting: stage==="interview"?c.meeting:null }, () => space.actions.move(c.id, stage), stage === "new" ? undefined : `Moved. ${first} can see this.`); }}>
+        <select id={`${id}-stage`} className="field w-auto font-medium" value={c.stage} onChange={(e) => { const stage = e.target.value as HireStage; space.edit(c.id, { stage, assessment:c.assessment?.status==="pending" && !["new","shortlist","interview"].includes(stage)?null:c.assessment, meeting: stage==="interview"?c.meeting:null }, () => space.actions.move(c.id, stage), stage === "new" ? undefined : `Moved. ${first} can see this.`); }}>
           {MOVES.map((m) => <option key={m} value={m}>{HIRE_STAGES[m]}</option>)}
         </select>
         {c.has_resume && (space.demo ? <button className="btn" onClick={() => space.say("In the demo there is no real resume to open.")}><Download className="size-5" aria-hidden />Resume</button> : <a className="btn" href={`/hire/resume/${c.id}`}><Download className="size-5" aria-hidden />Resume</a>)}
@@ -244,8 +246,9 @@ function Person({ space, job, c }: { space: HireSpace; job: HireJob; c: Candidat
         {c.card.notice && <Line icon={Clock}>Can start after: {c.card.notice}</Line>}
         {s?.email && <Line icon={Mail}><a className="link [overflow-wrap:anywhere]" href={`mailto:${s.email}`}>{s.email}</a></Line>}
         {s?.phone && <Line icon={Phone}><a className="link" href={`tel:${s.phone.replace(/[^\d+]/g, "")}`}>{s.phone}</a></Line>}
-        {s?.links.map((l) => <Line key={l} icon={Globe}><a className="link [overflow-wrap:anywhere]" href={l} target="_blank" rel="noopener noreferrer nofollow">{l.replace(/^https?:\/\/(www\.)?/, "")}</a></Line>)}
+        {s?.links.filter(l=>safeLink(l)).map((l) => <Line key={l} icon={Globe}><a className="link [overflow-wrap:anywhere]" href={l} target="_blank" rel="noopener noreferrer nofollow">{/^(www\.)?github\.com$/.test(new URL(l).hostname)?"GitHub":/^(www\.)?linkedin\.com$/.test(new URL(l).hostname)?"LinkedIn":"Portfolio"} · {l.replace(/^https?:\/\/(www\.)?/, "")}</a></Line>)}
       </ul>
+      {s&&!space.demo&&(c.assessment||["new","shortlist","interview"].includes(c.stage))&&<div id="assessment"><AssessmentPanel key={c.id} person={c.id} task={c.assessment}/></div>}
       {s&&c.stage==="interview"&&!space.demo&&<Interview key={c.id} candidate={c.id} title={job.title} meeting={c.meeting}/>}
       <Skills wanted={job.skills} has={s?.skills ?? c.card.skills} />
       {s&&<Brief hr job={job} company={space.state.company.name} skills={s.skills}/>}
@@ -313,6 +316,7 @@ function Find({ space, job, picked }: { space: HireSpace; job: HireJob; picked: 
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-stone" aria-hidden />
             <input type="search" className="field pl-10" placeholder="Skill, job title or city" aria-label="Search people" value={text} onChange={(e) => setText(e.target.value)} />
           </div>
+          <div className="mt-2 flex flex-wrap gap-2">{job.skills.slice(0,6).map(skill=><button key={skill} className="chip min-h-10 text-sm" aria-pressed={skill===text} onClick={()=>setText(skill===text?"":skill)}>{skill}</button>)}</div>
         </div>
         {error && <p role="alert" className="px-4 py-3 text-trail sm:px-6 lg:pl-10">{error}</p>}
         <ul>{found?.people.map((p) => (

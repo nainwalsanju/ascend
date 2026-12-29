@@ -1,4 +1,5 @@
 "use client";
+import {localField} from "@/lib/update-types";
 import { source } from "@/lib/workflow";
 
 import { CalendarClock, ChevronDown, ClipboardCheck, Mail, Sparkles } from "lucide-react";
@@ -168,7 +169,7 @@ export function Batch({ ws }: { ws: Workspace }) {
         </h2>
       )}
       {[...drafts].sort((a,b)=>Number(b.job_id===params.get("job"))-Number(a.job_id===params.get("job"))).map((d) => (
-        <Editor key={d.revision} expanded={params.get("job")===d.job_id} draft={d} ws={ws} mailbox={inbox.mailbox} update={setInbox} />
+        <Editor key={d.revision} expanded={params.get("job")===d.job_id} draft={d} ws={ws} mailbox={inbox.mailbox} suggestedTime={inbox.suggestedTime} update={setInbox} />
       ))}
     </section>
   );
@@ -179,12 +180,14 @@ export function Editor({
   draft,
   ws,
   mailbox,
+  suggestedTime,
   update,
   expanded,
 }: {
   draft: Draft;
   ws: Workspace;
   mailbox: Inbox["mailbox"];
+  suggestedTime?:string;
   update: (inbox: Inbox) => void;
   expanded?: boolean;
 }) {
@@ -193,7 +196,7 @@ export function Editor({
   const [answers, setAnswers] = useState(data.questions.map((q) => q.answer));
   const [mail, setMail] = useState(data.mail);
   const [message, setMessage] = useState(data.message);
-  const [due, setDue] = useState("");
+  const [due, setDue] = useState(()=>suggestedTime?localField(new Date(suggestedTime)):"");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const scheduled = state === "scheduled";
@@ -219,7 +222,7 @@ export function Editor({
           return;
         }
         ws.say(
-          decision.kind === "unsent"
+          r.backup?"Saved for the daily backup. The timed worker is unavailable. Delivery may be later.":decision.kind === "unsent"
             ? "Returned to drafts."
             : decision.kind === "save"
               ? "Draft saved."
@@ -227,7 +230,7 @@ export function Editor({
                 ? "Schedule cancelled."
                 : decision.kind === "discard"
                   ? "Draft discarded."
-                  : "Scheduled for a daily run after your chosen time.",
+                  : "Scheduled no earlier than your chosen time.",
         );
       } else setError(r.error ?? "Refresh and check your draft.");
     } catch {
@@ -293,7 +296,7 @@ export function Editor({
         )}
         {scheduled && (
           <p className="mb-4 font-medium">
-            Eligible after {new Date(draft.due_at!).toLocaleString()}. Queued for the next available daily run.{" "}
+            Eligible after {new Date(draft.due_at!).toLocaleString()}. The daily backup can pick up missed deliveries.{" "}
             <button className="btn" disabled={busy} onClick={() => act({ kind: "cancel" })}>
               Cancel schedule
             </button>
@@ -492,7 +495,7 @@ export function Editor({
               />
             </label>
             <p className="my-2 text-sm text-stone">
-              Your local time ({Intl.DateTimeFormat().resolvedOptions().timeZone}). Ascend checks once daily around 07:00 India time.
+              Your local time ({Intl.DateTimeFormat().resolvedOptions().timeZone}). Delivery can be later if the worker is busy.
               Delivery can be the following day.
             </p>
             <div className="flex flex-wrap gap-2">

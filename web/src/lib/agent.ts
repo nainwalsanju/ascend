@@ -7,6 +7,7 @@ import { getPerson } from "./person";
 import type { Outcome, Run, Settings } from "./workflow";
 import { COMPANIES } from "./boards";
 import { EMPTY_SEARCH, type Search } from "./types";
+import { arm, nextTime, validatePlan } from "./timing";
 import { signature } from "./agent-consent";
 const scope = `from search_agents s join profiles p on p.user_id=s.user_id`;
 const empty: Settings = { mode: "off", daily: 3, ai: false, revision: null };
@@ -21,7 +22,7 @@ export async function agentInfo(user: string) {
     changed: boolean;
   }>(
     `select ${signature} as version,p.search,p.skills,f.name pdf,
-     case when s.user_id is not null then jsonb_build_object('mode',s.mode,'daily',s.daily,'ai',s.ai,'revision',s.revision) end config,
+     case when s.user_id is not null then jsonb_build_object('mode',s.mode,'daily',s.daily,'ai',s.ai,'revision',s.revision,'plan',s.plan,'next',s.next_run,'missed',s.missed_at) end config,
      s.consent<>${signature} as changed
      from profiles p left join search_agents s on p.user_id=s.user_id left join resume_files f on f.user_id=p.user_id
      where p.user_id=$1`,
@@ -75,14 +76,18 @@ export async function configure(user: string, input: Settings, version: string) 
       !(await query("select 1 from resume_files where user_id=$1", [user])).length)
   )
     throw new Refused("Direct applications need your full name, contact email, job levels and a saved PDF resume.");
-  const changed = await query(
-    `insert into search_agents(user_id,mode,daily,ai,consent)
-   select p.user_id,$2,$3,$4,${signature} from profiles p where p.user_id=$1 and ($2='off' or ${signature}=$6)
+  const plan = input.plan == null ? null : validatePlan(input.plan);
+  const next = plan && mode !== "off" ? await nextTime(plan) : null;
+  const changed = await query<{ revision: string }>(
+    `insert into search_agents(user_id,mode,daily,ai,consent,plan,next_run)
+   select p.user_id,$2,$3,$4,${signature},$7,$8 from profiles p where p.user_id=$1 and ($2='off' or ${signature}=$6)
    on conflict(user_id) do update set mode=excluded.mode,daily=excluded.daily,ai=excluded.ai,consent=excluded.consent,
-   revision=gen_random_uuid(),updated_at=now() where search_agents.revision::text=$5 returning 1`,
-    [user, mode, daily, mode !== "off" && ai, revision, version],
+   plan=excluded.plan,next_run=excluded.next_run,missed_at=null,revision=gen_random_uuid(),updated_at=now() where search_agents.revision::text=$5 returning revision`,
+    [user, mode, daily, mode !== "off" && ai, revision, version, plan ? JSON.stringify(plan) : null, next],
   );
   if (!changed.length) throw new Refused("Settings changed in another tab. Refresh and try again.");
+  if (next && !(await arm({ kind: "search", revision: changed[0].revision }, next)))
+    throw new Refused("Settings saved. Timed delivery is unavailable. Refresh to see the schedule or run manually.");
 }
 
 export async function unavailableBoards() {
@@ -102,7 +107,7 @@ export async function runAgent(user: string, failed: string[] = [], expected?: s
    insert into search_runs(user_id) select user_id from search_agents where user_id=$1 and mode<>'off' and ($2::text is null or revision::text=$2)
    on conflict do nothing returning user_id,day::text)
    select mode,revision,daily,ai,day,consent<>${signature} as changed ${scope}
-   join claimed r on r.user_id=s.user_id where s.user_id=$1`,
+   join claimed r on r.user_id=s.user_id where s.user_id=$1 and ($2::text is null or s.revision::text=$2)`,
     [user, expected ?? null],
   );
   if (!claim) return false;
@@ -196,14 +201,14 @@ export async function runAgent(user: string, failed: string[] = [], expected?: s
 export async function dailyAgents(deadline: number, failed: string[]) {
   // Seek pending accounts in fair slices. Older unfinished work leads the next day's queue.
   const attempted: string[] = [];
-  const pending = `from search_agents s where mode<>'off' and not (s.user_id=any($1::text[]))
+  const pending = `from search_agents s where mode<>'off' and plan is null and not (s.user_id=any($1::text[]))
     and not exists(select 1 from search_runs r where r.user_id=s.user_id and r.day=(now() at time zone 'UTC')::date)`;
   let processed = 0,
     errors = 0;
   // Three sequential form batches may need 45s, plus 20s for optional suggestions.
   while (Date.now() + 80000 < deadline) {
-    const users = await query<{ user_id: string }>(
-      `select s.user_id ${pending}
+    const users = await query<{ user_id: string; revision: string }>(
+      `select s.user_id,s.revision ${pending}
       order by (select max(day) from search_runs r where r.user_id=s.user_id) asc nulls first,s.updated_at,s.user_id limit 24`,
       [attempted],
     );
@@ -214,7 +219,7 @@ export async function dailyAgents(deadline: number, failed: string[]) {
         if (!u) return;
         attempted.push(u.user_id);
         try {
-          if (await runAgent(u.user_id, failed)) processed++;
+          if (await runAgent(u.user_id, failed, u.revision)) processed++;
         } catch {
           errors++;
         }

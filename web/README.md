@@ -68,15 +68,23 @@ Applications reads saved jobs in groups of up to ten, with a limit of 40 prepara
 
 Enable the Gmail API and register a Google web client with the production origin followed by `/api/gmail/callback`. Request OpenID, email and Gmail send access. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_TOKEN_KEY` (32 random bytes encoded as base64) in production only. Keep the encryption key stable. To rotate it, first disconnect existing mailboxes and cancel pending mail. Never use a mailbox password. Disconnecting removes the stored grant. Users can also revoke it at Google.
 
-The authenticated daily scan also claims due items in batches of ten. Times are lower bounds. A backlog can push delivery to another day. Each job has a delivery record shared by both channels. An uncertain result needs manual confirmation. Recipients get a snapshot of the resume approved for their application. To pause sending, disable the scheduled invocation. This also pauses the scan.
+The authenticated daily scan also claims due items in batches of ten. Times are lower bounds. A backlog can push delivery to another day. Each job has a delivery record shared by both channels. An uncertain result needs manual confirmation. Recipients get a snapshot of the resume approved for their application. To stop deliveries, pause both the queue consumer and the scheduled scan. Already claimed items require manual reconciliation.
 
 ## Schedule and Messages
 
-The signed-in workspace reads drafts, delivery receipts and private outreach from the current user’s account. Apply the additive `candidate_outreach` table and partial index from `db/schema.sql` before deploying. Existing applications and delivery receipts need no conversion. Rolling back the web deployment leaves outreach idle.
+The signed-in workspace reads drafts, delivery receipts and private outreach from the current user’s account. Apply the additive `candidate_outreach` table and partial index from `db/schema.sql` before deploying. Existing applications and delivery receipts need no conversion. Older releases can still send queued email. Apply the [durable pause before rollback](tasks/application-desk.md#rollback).
 
-Outreach supports one message per job and channel. Gmail requires explicit approval with an open posting and a connected sender. Each candidate can queue up to ten outreach emails including attempts during the past day. The daily worker claims three at a time. Reconnecting Gmail returns pending email to drafts. If the job changes, the worker pauses the message. A crash or uncertain provider response requires manual review. Outreach never changes the application stage.
+Outreach supports one message per job and channel. Gmail requires explicit approval with an open posting and a connected sender. Each candidate can queue up to ten outreach emails including attempts during the past day. The delivery worker claims three at a time. Reconnecting Gmail returns pending email to drafts. If the job changes, the worker pauses the message. A crash or uncertain provider response requires manual review. Outreach never changes the application stage.
 
 LinkedIn links and scheduled reminders are manual. No LinkedIn account credentials or API access are needed. The optional [Chrome helper](form-helper) only fills reviewed answers on supported employer forms. Users submit on the employer site.
+
+## Candidate schedules and assessment tracking
+
+A shared scan refreshes the job catalog once a day. Each candidate chooses local weekdays, a time zone, a match time and a suggested email time. Matches and any eligible auto-applications run together. Run now uses the same UTC daily allowance. Email times are editable and require individual approval.
+
+Vercel Queues wakes the production handler in `/api/queues/due` near the requested time. Only the current saved revision can start a due search. A missed search over one hour late advances to the next slot. Delivery workers recheck approvals against the database. The daily maintenance job schedules upcoming wakes, including dates beyond the queue window. For any rollback, follow the [pause procedure](tasks/application-desk.md#rollback) before promoting an older build. Queue messages follow the current deployment. Check the queue, the protected daily jobs and the candidate activity log after deployment.
+
+Candidates can paste an employer reply in Tasks, confirm the proposed type, date and HTTPS destination, then save, close or delete it. These are private notes, separate from delivery receipts. Approved hiring teams can share an exercise and deadline with an active applicant. Completion is self-reported. Withdrawing clears the shared task.
 
 ## Tasks and daily matching
 

@@ -4,12 +4,20 @@ import { noAxeProblems } from "./axe";
 const list = (page: Page) => page.getByRole("region", { name: "Jobs that fit you" });
 
 test.beforeEach(async ({ page }) => {
-  page.on("pageerror", (err) => { throw err; });
+  page.on("pageerror", (err) => {
+    throw err;
+  });
 });
 
 test("the front page searches real jobs by word, kind of work and country", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("See the jobs you can really take");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("From job search");
+  const example = page.getByRole("group", { name: "Explore an example application" });
+  await page.getByRole("link", { name: "See interview prep" }).click();
+  await expect(page.getByText(/Practice questions based on the post/)).toBeVisible();
+  await page.goto("/");
+  await example.getByRole("button", { name: /Assessment/ }).click();
+  await expect(page.getByText("Take-home exercise")).toBeVisible();
   const jobs = page.getByRole("region", { name: "Search open jobs" });
   await expect(jobs.getByRole("listitem")).toHaveCount(6);
   const before = await jobs.getByRole("listitem").first().textContent();
@@ -36,7 +44,10 @@ test("the demo goes from a job to its answers to the list of applications", asyn
   await noAxeProblems(page);
 
   await page.getByRole("button", { name: "I sent it" }).click();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Applications/ }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: /Applications/ })
+    .click();
   await expect(page.getByText("sent today")).toBeVisible();
   await noAxeProblems(page);
 });
@@ -66,5 +77,6 @@ test("signed-out visitors cannot reach the account or anyone's data", async ({ p
   await page.goto("/app");
   await expect(page).toHaveURL(/\/auth\/sign-in/);
   await noAxeProblems(page);
-  for (const path of ["/api/jobs?as=me", "/api/jobs/x?as=me", "/api/jobs/x/form?as=me", "/api/scan"]) expect((await request.get(path)).status()).toBe(401);
+  for (const path of ["/api/jobs?as=me", "/api/jobs/x?as=me", "/api/jobs/x/form?as=me", "/api/scan"])
+    expect((await request.get(path)).status()).toBe(401);
 });

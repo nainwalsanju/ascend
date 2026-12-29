@@ -292,3 +292,34 @@ create table if not exists interviews (
   status text not null default 'proposed' check (status in ('proposed','accepted','change')),
   reply text not null default ''
 );
+
+-- Desk release. Existing schedules and applications keep their behavior.
+alter table search_agents add column if not exists plan jsonb;
+alter table search_agents add column if not exists next_run timestamptz;
+alter table search_agents add column if not exists missed_at timestamptz;
+create index if not exists agent_due on search_agents(next_run) where next_run is not null;
+
+create table if not exists assessments (
+  candidate_id uuid primary key references candidates(id) on delete cascade,
+  revision uuid not null default gen_random_uuid(),
+  title text not null,
+  link text not null,
+  due timestamptz not null,
+  status text not null default 'pending' check(status in ('pending','done','declined')),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists application_updates (
+  id uuid primary key default gen_random_uuid(),
+  user_id text not null references profiles(user_id) on delete cascade,
+  job_id text not null,
+  title text not null,
+  company text not null,
+  kind text not null check(kind in ('assessment','interview','receipt','reply')),
+  body text not null,
+  link text not null default '',
+  due timestamptz,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists updates_by_user on application_updates(user_id,done,created_at desc);

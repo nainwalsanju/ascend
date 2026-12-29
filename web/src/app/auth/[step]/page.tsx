@@ -23,9 +23,9 @@ async function Form({ params, searchParams }: PageProps<"/auth/[step]">) {
 
 export default function AuthPage(props: PageProps<"/auth/[step]">) {
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 py-10 sm:py-16">
+    <main className="auth-wrap flex-1"><div className="auth-card">
       <Link href="/" className="mb-10 inline-flex items-center gap-2.5 font-head text-2xl font-semibold"><Mark /> Ascend</Link>
       <Suspense><Form {...props} /></Suspense>
-    </main>
+    </div></main>
   );
 }

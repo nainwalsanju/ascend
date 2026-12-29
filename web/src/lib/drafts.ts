@@ -1,4 +1,5 @@
 import "server-only";
+import {nextTime} from "./timing";
 import { signature } from "./agent-consent";
 import type { Outcome } from "./workflow";
 import { preview, submit } from "./apply";
@@ -50,7 +51,8 @@ export async function workspace(userId: string): Promise<Inbox> {
     "select address,version from candidate_mailboxes where user_id=$1",
     [userId],
   );
-  return { drafts, mailbox, configured: gmailReady() };
+  const [schedule]=await query<{plan:import("./workflow").Plan}>("select plan from search_agents where user_id=$1 and plan is not null",[userId]);
+  return { drafts, mailbox,configured:gmailReady(), suggestedTime:schedule? await nextTime(schedule.plan,new Date(),true):undefined };
 }
 
 export async function prepare(

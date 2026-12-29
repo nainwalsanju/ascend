@@ -1,5 +1,15 @@
 # Using Ascend
 
+## On the hosted website
+
+Open **Tasks → Search settings**. Choose your time zone, days and daily limit. **Prepare for review** creates drafts. **Apply to eligible Ascend jobs** also needs your consent. For outside jobs, check the answers and finish on the employer’s site.
+
+Open **Tasks → Add employer update** to track a reply from outside Ascend. Select the job, paste the relevant lines and check the type, link and local time. Only you see this note. **Schedule** shows approved sends and delivery outcomes. Gmail can send approved messages only.
+
+Hiring teams can open an applicant and select **Assign an assessment**. The applicant completes the exercise on the linked site and reports their response in **Tasks**. Both sides can see the response.
+
+The rest of this guide covers the desktop edition.
+
 For installing and starting it, see the [README](README.md). This page is about using it.
 
 ## On the website

@@ -16,7 +16,7 @@ import { ago, CompanyLogo, Empty, Match, pay, place } from "./ui";
 
 export function Jobs({ ws, first }: { ws: Workspace; first: Found }) {
   const params = useSearchParams();
-  const jobId = params.get("job");
+  const jobId = params.get("job") ?? (ws.demo && params.get("prep") === "1" ? first.jobs.find(j=>!ws.stages[j.id] || ws.stages[j.id]==="saved")?.id ?? null : null);
   const [text, setText] = useState("");
   const [days, setDays] = useState("");
   const [found, setFound] = useState(first);

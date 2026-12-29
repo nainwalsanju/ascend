@@ -10,8 +10,8 @@ export type ShellView = { id: string; label: string; short?: string; icon: Lucid
 /** The frame both workspaces share: navigation, the page, and one line at the bottom that says what just happened. */
 export function Shell({ views, view, demo, other, message, children }: { views: ShellView[]; view: string; demo?: { text: string; short: string; href: string; action: string }; other: { text: string; href: string; action: string }; message: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <nav aria-label="Main" className="order-last sticky bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:order-first md:top-0 md:flex md:h-dvh md:w-56 md:shrink-0 md:flex-col md:border-t-0 md:border-r md:px-3 md:py-6">
+    <div className="workspace flex min-h-dvh flex-col md:flex-row">
+      <nav aria-label="Main" className="order-last sticky bottom-0 z-20 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:order-first md:top-0 md:flex md:h-dvh md:w-52 lg:w-60 md:shrink-0 md:flex-col md:border-t-0 md:border-r md:overflow-y-auto md:px-3 md:py-6">
         <Link href="/" className="mb-8 hidden items-center gap-2.5 px-3 font-head text-2xl font-semibold md:flex">
           <Mark /> Ascend
         </Link>
@@ -22,7 +22,7 @@ export function Shell({ views, view, demo, other, message, children }: { views: 
                 href={`?view=${id}`}
                 scroll
                 aria-current={view === id ? "page" : undefined}
-                className="relative flex flex-col items-center gap-0.5 rounded-lg px-0.5 py-2 text-xs sm:text-[0.8125rem] text-stone hover:text-ink aria-[current=page]:text-lake md:flex-row md:gap-3 md:px-3 md:py-2.5 md:text-base md:hover:bg-snow md:aria-[current=page]:bg-lake-soft md:aria-[current=page]:font-medium md:aria-[current=page]:text-lake-deep"
+                className="relative flex flex-col items-center gap-0.5 rounded-lg px-0.5 py-2 text-xs sm:text-[0.8125rem] text-stone hover:text-ink aria-[current=page]:text-lake md:flex-row md:gap-3 md:px-3 md:py-3 md:text-[.94rem] md:hover:bg-snow md:aria-[current=page]:bg-lake-soft md:aria-[current=page]:font-medium md:aria-[current=page]:text-lake-deep"
               >
                 <Icon className="size-[1.35rem]" aria-hidden />
                 {short && <span aria-hidden className="md:hidden">{short}</span>}

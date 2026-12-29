@@ -16,7 +16,16 @@ export function source(id: string) {
 }
 
 export type Mode = "off" | "draft" | "apply";
-export type Settings = { mode: Mode; daily: number; ai: boolean; revision: string | null };
+export type Plan = { zone: string; days: number[]; time: string; mail: string };
+export type Settings = {
+  plan?: Plan | null;
+  next?: string | null;
+  missed?: string | null;
+  mode: Mode;
+  daily: number;
+  ai: boolean;
+  revision: string | null;
+};
 export type Outcome = {
   recovered?: boolean;
   id: string;

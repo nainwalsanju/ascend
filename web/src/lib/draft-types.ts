@@ -25,4 +25,4 @@ export type Draft = {
 export type Edits = { answers: string[]; mail: Mail; message: string };
 export type Decision =
   { kind: "save" | "cancel" | "discard" | "unsent" | "confirmed" | "external" } | { kind: "ascend" | "gmail"; due: string; mailbox?: string };
-export type Inbox = { drafts: Draft[]; mailbox?: { address: string; version: string }; configured: boolean };
+export type Inbox = { suggestedTime?:string; drafts: Draft[]; mailbox?: { address: string; version: string }; configured: boolean };

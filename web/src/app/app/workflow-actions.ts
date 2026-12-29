@@ -6,10 +6,25 @@ import { respond, propose } from "@/lib/meetings";
 import type { MeetingRequest, Settings } from "@/lib/workflow";
 import { activity } from "@/lib/outreach";
 
+import { addUpdate, assignAssessment, finishUpdate, respondAssessment, updatesFor } from "@/lib/updates";
+import type { Imported, RequestTask } from "@/lib/update-types";
+
+export async function importNote(note: Imported) {
+  return action((id) => addUpdate(id, note));
+}
+export async function changeUpdate(key: string, op: "done" | "delete" | "reopen") {
+  return action((id) => finishUpdate(id, key, op));
+}
+export async function setAssessment(person: string, revision: string | null, task: RequestTask | null) {
+  return action((id) => assignAssessment(id, person, revision, task));
+}
+export async function replyAssessment(revision: string, state: "done" | "declined") {
+  return action((id) => respondAssessment(id, revision, state));
+}
 export async function taskData() {
   const user = await requireUser();
-  const [agent, data] = await Promise.all([agentInfo(user.id), activity(user.id)]);
-  return { agent, data };
+  const [agent, data, updates] = await Promise.all([agentInfo(user.id), activity(user.id), updatesFor(user.id)]);
+  return { agent, data, updates };
 }
 async function action(change: (id: string) => Promise<void>) {
   const user = await requireUser();

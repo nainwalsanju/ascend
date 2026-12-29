@@ -39,7 +39,7 @@ type Props = {
 export function Workspace({ demo = false, found, actions, account, ...initial }: Props) {
   const params = useSearchParams();
   const views = VIEWS.filter(v => (v.id !== "account" || account) && (!demo || (v.id !== "tasks" && v.id !== "schedule" && v.id !== "messages")));
-  const view = (views.some((v) => v.id === params.get("view")) ? params.get("view") : "jobs") as View;
+  const view = (views.some((v) => v.id === params.get("view")) ? params.get("view") : !demo && !params.has("job") && (initial.applications.length || initial.invitations?.length) ? "tasks" : "jobs") as View;
   const [me, setMe] = useState(initial.me);
   const [stages, setStages] = useState(initial.stages);
   const [applications, setApplications] = useState(initial.applications);
@@ -95,7 +95,7 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
       async takeBack(jobId) {
         if (!(await attempt(() => actions.withdraw(jobId), "Taken back. The company can no longer see it."))) return;
         setStages((s) => ({ ...s, [jobId]: "closed" }));
-        setApplications((list) => list.map((a) => (a.job_id === jobId ? { ...a, stage: "closed", their_stage: null, their_date: null } : a)));
+        setApplications((list) => list.map((a) => (a.job_id === jobId ? { ...a, stage: "closed",assessment:null,meeting:null, their_stage: null, their_date: null } : a)));
       },
       async setNote(jobId, note) {
         setApplications((list) => list.map((a) => (a.job_id === jobId ? { ...a, note } : a)));
@@ -105,13 +105,13 @@ export function Workspace({ demo = false, found, actions, account, ...initial }:
     [demo, me, stages, applications, saved, actions, say, attempt, invitations],
   );
 
-  const waiting = applications.filter((a) => a.stage === "interview" || a.stage === "offer").length + invitations.length;
+  const waiting = applications.filter((a) => a.their_stage === "interview" || a.stage === "interview" || a.stage === "offer" || a.assessment?.status==="pending").length + invitations.length;
 
   return (
     <Shell
       view={view}
       message={message}
-      views={views.map((v) => ({ ...v, count: v.id === "applications" ? waiting : 0, countLabel: "waiting for you" }))}
+      views={views.map((v) => ({ ...v, count: v.id === (demo?"applications":"tasks") ? waiting : 0, countLabel: "waiting for you" }))}
       demo={demo ? { text: "This is a demo with a made-up person. Nothing is saved or sent.", short: "Demo with a made-up person.", href: "/auth/sign-up", action: "Create your account" } : undefined}
       other={{ text: "Looking for people to hire?", href: demo ? "/demo/hire" : "/hire", action: "Post a job" }}
     >

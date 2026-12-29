@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
+  "functions": {
+    "src/app/api/queues/due/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "ascend-due" }]
+    }
+  },
   "crons": [
     { "path": "/api/scan", "schedule": "30 1 * * *" },
     { "path": "/api/daily-search", "schedule": "0 3 * * *" }

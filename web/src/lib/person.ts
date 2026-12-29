@@ -87,6 +87,7 @@ export async function listApplications(userId: string): Promise<Application[]> {
   return query<Application>(
     `select a.job_id, a.stage, a.company, a.domain, a.title, a.url, a.note, a.applied_at, a.updated_at, (j.id is not null and j.closed_at is null and j.live and (j.expires_at is null or j.expires_at > now())) as job_open,
        x.stage as their_stage, x.updated_at as their_date,
+       (select to_jsonb(t)-'candidate_id' from assessments t where t.candidate_id=x.id) as assessment,
        case when x.stage='interview' then (select to_jsonb(i)-'candidate_id' from interviews i where i.candidate_id=x.id) end as meeting
      from applications a left join jobs j on j.id = a.job_id left join candidates x on x.job_id = a.job_id and x.user_id = a.user_id and x.stage not in ('invited', 'declined') where a.user_id = $1 and a.stage <> 'hidden' order by a.updated_at desc`,
     [userId],
@@ -178,9 +179,11 @@ export async function exportPerson(userId: string) {
   const deliveries = await query("select job_id,state,channel,started_at from candidate_deliveries where user_id=$1", [userId]);
   const outreach = await query("select job_id,company,title,channel,recipient,subject,body,state,sender,due_at,attempted_at,sent_at,manual from candidate_outreach where user_id=$1", [userId]);
   const interviews=await query(`select x.job_id,i.starts,i.format,i.instructions,i.status,i.reply from interviews i join candidates x on x.id=i.candidate_id where x.user_id=$1`,[userId]);
-  const automation=await query("select mode,daily,ai,updated_at from search_agents where user_id=$1",[userId]);
+  const automation=await query("select mode,daily,ai,updated_at,plan,next_run from search_agents where user_id=$1",[userId]);
   const runs=await query("select day,started_at,finished_at,results,note from search_runs where user_id=$1",[userId]);
-  return { interviews,automation,runs,drafts, deliveries, outreach, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
+  const assessments=await query("select x.job_id,a.title,a.link,a.due,a.status,a.updated_at from assessments a join candidates x on x.id=a.candidate_id where x.user_id=$1",[userId]);
+  const updates=await query("select job_id,kind,body,link,due,done,created_at from application_updates where user_id=$1",[userId]);
+  return { assessments,updates,interviews,automation,runs,drafts, deliveries, outreach, exported_at: new Date().toISOString(), profile: { ...profile, open_to_work }, applications, saved_answers: await savedAnswers(userId), sent_to_companies: sent, company: company[0] ?? null, jobs_posted: posts };
 }
 
 export async function deletePerson(userId: string): Promise<void> {

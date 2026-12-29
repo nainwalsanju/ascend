@@ -15,7 +15,7 @@ const intents = [
     "Explain the fit for this role.",
   ],
   [
-    /^(?:what are your (?:top |technical |relevant )?skills|(?:which|what) (?:of these )?(?:skills|technologies|programming languages|tools)(?: do you (?:know|use|have experience (?:with|in)))?|(?:primary |technical )?skills|describe your (?:technical |relevant )?experience)$/,
+    /^(?:what are your (?:top |technical |relevant )?skills|(?:which|what) (?:of these )?(?:skills|technologies|programming languages|tools)(?: do you (?:know|use|have experience (?:with|in)))?|(?:primary |technical )?skills|(?:describe|summarize|outline|tell us about) your (?:technical |relevant |professional )?(?:experience|skills|technical background)|what (?:programming languages|tools|technologies) are you familiar with)$/,
     "Which skills are relevant?",
   ],
 ] as const;
@@ -36,7 +36,7 @@ export function suggestionInput(input: Input) {
         const options = cleanSkills(q.options);
         if (
           options.length !== q.options.length ||
-          options.some((x, n) => x !== q.options[n]) ||
+          options.some((x, n) => x.toLowerCase() !== q.options[n].toLowerCase()) ||
           (!options.length && q.kind === "choice")
         )
           return [];
@@ -48,6 +48,23 @@ export function suggestionInput(input: Input) {
 }
 
 export async function suggest(input: Input) {
+  // Answer only affirmative, unqualified questions backed by an exact profile skill.
+  const skills = cleanSkills(input.skills);
+  for (const job of input.jobs)
+    for (const q of job.questions) {
+      if (q.kind !== "choice" || q.from !== "none" || q.answer || q.options.length !== 2) continue;
+      const match = /^(?:do you have experience (?:with|in)|have you used) (.{1,50}?)\??$/i.exec(q.label.trim());
+      const yes = q.options.find((o) => /^yes$/i.test(o));
+      if (
+        match &&
+        yes &&
+        q.options.some((o) => /^no$/i.test(o)) &&
+        skills.some((s) => s.toLowerCase() === match[1].toLowerCase())
+      ) {
+        q.answer = yes;
+        q.from = "you";
+      }
+    }
   const safe = suggestionInput(input);
   if (!safe.tasks.length || !safe.skills.length) return "No matching skill or motivation questions needed AI.";
   try {
@@ -80,7 +97,9 @@ export async function suggest(input: Input) {
       if (typeof value !== "string" || !value.trim() || value.length > 1500 || /@|https?:|www\.|\d{7}/i.test(value)) continue;
       if (task.options.length && (!task.options.includes(value) || !safe.skills.includes(value))) continue;
       const [j, i] = task.id.split("-").map(Number);
-      Object.assign(input.jobs[j].questions[i], { answer: value.trim(), from: "ai" });
+      const q = input.jobs[j].questions[i];
+      const choice = q.options.find((o) => o.toLowerCase() === value.toLowerCase());
+      Object.assign(q, { answer: choice ?? value.trim(), from: "ai" });
       filled++;
     }
     return filled ? "Review the AI drafts before using them." : "AI left these questions for you.";
