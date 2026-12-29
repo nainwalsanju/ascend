@@ -1,7 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { noAxeProblems } from "./axe";
 
 const list = (page: Page) => page.getByRole("region", { name: "Jobs that fit you" });
+
+// Source credits are separate links below the results.
+const jobLinks = (region: Locator) => region.getByRole("listitem").getByRole("link");
 
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (err) => {
@@ -9,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the front page searches real jobs by word, kind of work and country", async ({ page }) => {
+test("the front page shows current jobs and opens interview prep", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("From job search");
   const example = page.getByRole("group", { name: "Explore an example application" });
@@ -19,15 +24,52 @@ test("the front page searches real jobs by word, kind of work and country", asyn
   await example.getByRole("button", { name: /Assessment/ }).click();
   await expect(page.getByText("Take-home exercise")).toBeVisible();
   const jobs = page.getByRole("region", { name: "Search open jobs" });
-  await expect(jobs.getByRole("listitem")).toHaveCount(6);
-  const before = await jobs.getByRole("listitem").first().textContent();
-  await jobs.getByLabel("Country you can work in").selectOption("US");
-  await expect(jobs.getByRole("listitem").first()).not.toHaveText(before!);
-  await jobs.getByLabel("Country you can work in").selectOption("IN");
-  await jobs.getByLabel("Kind of work").selectOption("Hotels, shops and food");
-  await jobs.getByLabel("Job title, company or city").fill("housekeeping");
-  await expect(jobs.getByRole("listitem").first()).toContainText(/housekeep/i);
+  const count = await jobs.locator("strong").innerText();
+  const available = Number(count.replaceAll(",", ""));
+  expect(available).toBeGreaterThan(0);
+  await expect(jobLinks(jobs)).toHaveCount(Math.min(6, available));
   await noAxeProblems(page);
+});
+
+test("the front page filters jobs by word, kind of work and country", async ({ page }) => {
+  const url = process.env.STAND_IN_DATABASE_URL;
+  test.skip(!url, "Requires the local sign-in stand-in and its throwaway database");
+  const db = new pg.Client({ connectionString: url });
+  await db.connect();
+  // The live feed may have no housekeeping jobs, or the same worldwide job first in both countries.
+  const board = randomUUID();
+  try {
+    await db.query(
+      `insert into jobs(id,ats,board,ats_job_id,company,domain,title,url,apply_url,level,content_hash,countries,roles)
+       select source || ':' || $1 || ':' || n, source, $1, n, 'Fixture ' || $1, '', title,
+         'https://example.invalid/job','https://example.invalid/apply','mid','sample',array[country],array[role]
+       from (values
+         ('1','Housekeeping lead','IN','hospitality','himalayas'),
+         ('2','Housekeeping software developer','IN','backend','lever'),
+         ('3','Housekeeping supervisor','US','hospitality','lever'),
+         ('4','Kitchen manager','IN','hospitality','lever')
+       ) as listings(n,title,country,role,source)`,
+      [board],
+    );
+    await page.goto("/");
+    const jobs = page.getByRole("region", { name: "Search open jobs" });
+    const links = jobLinks(jobs);
+    const credit = jobs.getByRole("link", { name: "Himalayas", exact: true });
+    await jobs.getByLabel("Job title, company or city").fill("housekeeping " + board);
+    await expect(links).toHaveCount(2);
+    await expect(links.filter({ hasText: "Housekeeping software developer" })).toHaveCount(1);
+    await jobs.getByLabel("Kind of work").selectOption("Hotels, shops and food");
+    await expect(links).toHaveCount(1);
+    await expect(links).toContainText("Housekeeping lead");
+    await expect(credit).toHaveAttribute("href", "https://himalayas.app");
+    await jobs.getByLabel("Country you can work in").selectOption("US");
+    await expect(links).toContainText("Housekeeping supervisor");
+    await expect(credit).toHaveCount(0);
+    await noAxeProblems(page);
+  } finally {
+    await db.query("delete from jobs where board = $1 and ats in ('lever','himalayas')", [board]);
+    await db.end();
+  }
 });
 
 test("the demo goes from a job to its answers to the list of applications", async ({ page, isMobile }) => {
