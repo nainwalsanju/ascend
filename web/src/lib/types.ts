@@ -65,6 +65,7 @@ export type Question = {
 };
 
 export type Application = {
+  assessment?: import("./update-types").Assessment | null;
   meeting?: import('./workflow').Meeting | null;
   job_id: string; stage: Stage; company: string; domain: string; title: string; url: string; note: string;
   applied_at: string | null; updated_at: string; job_open: boolean;

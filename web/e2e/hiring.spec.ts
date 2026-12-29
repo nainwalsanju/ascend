@@ -10,7 +10,7 @@ test.describe("the hiring demo", () => {
   test("shows who fits, moves people along and invites someone", async ({ page, isMobile }) => {
     await page.goto("/employers");
     await noAxeProblems(page);
-    await page.getByRole("link", { name: "See it with sample people" }).click();
+    await page.getByRole("link", { name: "Try the hiring demo" }).click();
     await page.getByRole("link", { name: /Store manager/ }).click();
     if (isMobile) await page.getByRole("link", { name: /Ritu Deshmukh/ }).click();
     await expect(page.getByRole("heading", { name: "Ritu Deshmukh" })).toBeVisible();

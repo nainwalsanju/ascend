@@ -1,5 +1,6 @@
 "use client";
 
+import {localField} from "@/lib/update-types";
 import { CalendarClock, ExternalLink, Mail, PenLine, UserRound } from "lucide-react";
 import { useState } from "react";
 import { linkedInProfile, type Activity, type Channel, type NoteAction, type Outreach } from "@/lib/activity-types";
@@ -33,7 +34,7 @@ export function Composer({
   const [recipient, setRecipient] = useState(existing?.recipient ?? "");
   const [subject, setSubject] = useState(existing?.subject ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
-  const [due, setDue] = useState("");
+  const [due, setDue] = useState(()=>data.suggestedTime?localField(new Date(data.suggestedTime)):"");
   const item = jobs.find((a) => a.job_id === job);
   const email = channel === "gmail";
   const target = email ? recipient.trim() : linkedInProfile(recipient);
@@ -56,7 +57,7 @@ export function Composer({
     if (
       email &&
       !window.confirm(
-        `Send this message from ${data.mailbox?.address} to ${target} on the next daily run after ${date.toLocaleString()}?\n\n${subject}\n${body}`,
+        `Send this message from ${data.mailbox?.address} to ${target} no earlier than ${date.toLocaleString()}?\n\n${subject}\n${body}`,
       )
     )
       return;
@@ -158,7 +159,7 @@ export function Composer({
             ? data.mailbox
               ? "From " +
                 data.mailbox.address +
-                ". Plain text only. Ascend checks daily around 07:00 India time. The job must still be open."
+                ". Plain text only. Delivery may be later. The job must still be open."
               : "Save a draft now. Connect Gmail before scheduling."
             : "Copy your message and send it yourself on LinkedIn. A reminder only appears in your schedule."}
         </p>

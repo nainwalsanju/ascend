@@ -1,21 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
+import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
-const text = Barlow({ variable: "--font-barlow", subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
-const head = Barlow_Semi_Condensed({ variable: "--font-barlow-semi", subsets: ["latin"], weight: ["600"], display: "swap" });
+const text = Inter({ variable: "--font-body", subsets: ["latin"], display:"swap" });
+const head = Instrument_Serif({variable:"--font-accent", subsets:["latin"],weight:"400",style:"italic",display:"swap"});
 
-const description = "Open jobs in every kind of work that you can take from where you live, matched to your resume. Companies post jobs and find people who fit.";
+const description = "Find jobs that match your skills, prepare applications and track replies through to interview. Hiring teams can post roles and meet interested candidates.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ascendjobs.vercel.app"),
-  title: { default: "Ascend: jobs you can really take", template: "%s | Ascend" },
+  title: { default: "Ascend | Job search and application tracker", template: "%s | Ascend" },
   description,
   openGraph: { title: "Ascend", description, type: "website", siteName: "Ascend" },
 };
 
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0e1b21" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#141422" }],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

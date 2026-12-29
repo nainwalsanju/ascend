@@ -1,5 +1,6 @@
 "use server";
 
+import {arm} from "@/lib/timing";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -19,7 +20,8 @@ export async function updateOutreach(action: NoteAction) {
   const user = await requireUser();
   try {
     await changeNote(user.id, action);
-    return { data: await activity(user.id) };
+    const backup=action.kind==="schedule"&&action.note.channel==="gmail"&&!(await arm({kind:"delivery"},action.due));
+    return { data: await activity(user.id),backup };
   } catch (e) {
     if (e instanceof Refused) return { error: e.message };
     throw e;
@@ -45,7 +47,8 @@ export async function changeDraft(revision: string, edits: Edits, decision: Deci
   try {
     if (typeof revision !== "string" || !/^[a-f0-9-]{36}$/i.test(revision)) throw new Refused("Choose a saved draft.");
     await decide(user.id, revision, edits, decision);
-    return { inbox: await workspace(user.id) };
+    const backup=(decision.kind==="ascend"||decision.kind==="gmail")&&!(await arm({kind:"delivery"},decision.due));
+    return { inbox: await workspace(user.id),backup };
   } catch (e) {
     if (e instanceof Refused) return { error: e.message };
     throw e;

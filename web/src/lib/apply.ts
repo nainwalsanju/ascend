@@ -84,6 +84,8 @@ export async function submit(q: typeof query, userId: string, jobId: string, sha
 /** Takes an application back. The company no longer sees anything about it. */
 export async function withdraw(userId: string, jobId: string): Promise<void> {
   await transaction(async (q) => {
+    // A scheduled submission holds this lock while it creates the shared candidate and resume.
+    await q("select 1 from applications where user_id=$1 and job_id=$2 for update",[userId,jobId]);
     await q("delete from candidates where user_id = $1 and job_id = $2 and stage not in ('invited', 'declined')", [userId, jobId]);
     await q("update applications set stage = 'closed', updated_at = now() where user_id = $1 and job_id = $2", [userId, jobId]);
     await pauseOutreach(q,userId,jobId);

@@ -32,6 +32,11 @@ export default function Privacy() {
           <p>Ascend stores your automation choices and run history in your private account. Turn off future searches in Tasks. Review any separately scheduled emails in Applications and Messages.</p>
           <p>Only you and the hiring team for that application see the proposed time, instructions and replies. Withdrawing the application removes the interview from Ascend. Remove any downloaded calendar copies yourself.</p>
         </section>
+        <section><h2>Employer updates and assessments</h2>
+          <p>Gmail can send approved messages. Ascend cannot read your inbox. Text you paste into Tasks stays private to your account. Delete a note there or export it with your account data. Leave out codes and private access links.</p>
+          <p>For an Ascend application, the hiring team and the applicant can see a shared assessment, its deadline and the applicant’s response. Withdrawing removes the shared assessment. External assessment sites have their own privacy policies.</p>
+          <p>Vercel Queues receives a delivery signal or a random schedule reference and a delay. Your schedule and the contents of the application stay in the database.</p>
+        </section>
         <section><h2>Application drafts</h2><p>Your drafts, schedules and imported desktop archive are private to your account. If you choose AI drafting, Vercel AI Gateway and its model provider receive skill tags, years of experience, question types and supported skill choices. They receive no contact details, saved answers or resume text. Review suggestions before using them.</p>
           <p>Connecting Gmail lets Ascend verify your Google address and send messages you approve. Ascend stores that address and an encrypted authorization token until you disconnect or delete your account. Ascend cannot read your inbox through this connection. Disconnect under Applications to cancel pending emails. You can also revoke access in your Google account. Messages already sent remain in Gmail and with recipients.</p>
           <p>Messages stores the recipient, sender, text, job, dates and status in your private account. You can export these records or delete your account. LinkedIn reminders stay in Ascend. You open the profile and send the message yourself.</p>

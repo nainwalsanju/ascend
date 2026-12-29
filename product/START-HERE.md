@@ -1,5 +1,7 @@
 # Ascend __VERSION__
 
+Using the hosted edition instead of this desktop package? Open Tasks on the website for personal schedules, employer updates and assessments. No desktop worker is needed for those features.
+
 Ascend finds software engineering jobs that suit you, fills in the application forms, waits for your approval, sends them and tracks the replies. It runs on your own computer.
 
 **Who it is for:** software engineers living in India who want India roles or remote roles open worldwide. Its screening rules are written for that. It scans company careers pages hosted on Greenhouse, Ashby and Lever.

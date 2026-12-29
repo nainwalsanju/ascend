@@ -4,8 +4,8 @@ import type { JobRow } from "@/lib/types";
 export function Mark({ className = "size-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <rect width="32" height="32" rx="7" className="fill-lake" />
-      <path d="M5.5 24 16 6.5 26.5 24M11.5 24 16 16.5 20.5 24" fill="none" className="stroke-on-lake" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="9" fill="#513bd7" />
+      <path d="M5.5 23 15 6.5h3L27 23h-5l-5.6-10.2L10.5 23zm8.1 0 3-5.4 3 5.4Z" fill="white"/>
     </svg>
   );
 }

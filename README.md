@@ -1,5 +1,7 @@
 # Ascend
 
+For the hosted edition, see [candidate schedules and assessment tracking](web/README.md#candidate-schedules-and-assessment-tracking). Candidates can plan matching, opt into eligible submissions and track replies. Hiring teams can share an assessment and coordinate interviews.
+
 Ascend finds software engineering jobs that suit you, fills in the application forms, waits for your approval, sends them, and tracks the replies. It runs on your own computer, in Docker.
 
 It is written for software engineers living in India who want India roles, or remote roles open worldwide. It scans company careers pages hosted on Greenhouse, Ashby and Lever.

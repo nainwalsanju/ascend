@@ -102,7 +102,7 @@ export function ActivityBoard({ ws, messages }: { ws: Workspace; messages: boole
         setCompose(null);
         clear();
         ws.say(
-          action.kind === "schedule"
+          response.backup?"Saved for the daily backup. The timed worker is unavailable. Delivery may be later.":action.kind === "schedule"
             ? action.note.channel === "gmail"
               ? "Email scheduled."
               : "LinkedIn reminder set."
@@ -135,7 +135,8 @@ export function ActivityBoard({ ws, messages }: { ws: Workspace; messages: boole
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5 pb-14 [overflow-wrap:anywhere] sm:px-6 lg:px-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-4xl">{messages ? "Messages" : "Your schedule"}</h1>
+        <div><h1 className="text-4xl">{messages ? "Messages" : "Your schedule"}</h1>
+          <a href={messages?"?view=tasks#inbox":"?view=tasks"} className="link mt-1 inline-block text-base">{messages?"Track an employer reply":"Upcoming interviews and assessments"}</a></div>
         <div className="flex flex-wrap gap-2">
           <button aria-label="Refresh activity" className="btn btn-icon" disabled={busy || (!data && !error)} onClick={reload}>
             <RefreshCw aria-hidden className="size-4" />
@@ -229,8 +230,7 @@ export function ActivityBoard({ ws, messages }: { ws: Workspace; messages: boole
               </h2>
               <p className="relative mt-1 font-head text-2xl font-semibold">{when(runAfter(now))}</p>
               <p className="relative mt-1 max-w-lg text-base">
-                {Intl.DateTimeFormat().resolvedOptions().timeZone} · Approximate. Approved sends wait for a daily run after your chosen
-                time. LinkedIn reminders stay here.
+                {Intl.DateTimeFormat().resolvedOptions().timeZone} · Daily backup for missed deliveries. Approved sends are queued for your chosen time. LinkedIn reminders stay here.
               </p>
             </section>
           )}
@@ -451,7 +451,7 @@ function ActivityRow({
               : "Next eligible check around " + when(runAfter(at > now ? at : now)) + ". Delivery may be later."}
           </p>
         )}
-        {draft && active && <Editor expanded draft={draft} ws={ws} mailbox={data.mailbox} update={reload} />}
+        {draft && active && <Editor expanded draft={draft} ws={ws} mailbox={data.mailbox} suggestedTime={data.suggestedTime} update={reload} />}
         {draft && !active && (
           <a className="link" href="?view=applications">
             Reload applications to see this job

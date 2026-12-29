@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { addUpdate, assignAssessment, respondAssessment, finishUpdate, updatesFor } from "@/lib/updates";
+import { analyzeUpdate, safeLink } from "@/lib/update-types";
+import { nextTime, queue, wakeSearch } from "@/lib/timing";
 import { agentInfo, configure, dailyAgents, runAgent } from "@/lib/agent";
 import { feedRows, readBoard, type Company } from "@/lib/boards";
 import { authorizedCron } from "@/lib/cron";
@@ -7,7 +10,7 @@ import { transaction, query } from "@/lib/db";
 import { workspace } from "@/lib/drafts";
 import { companyOf, listCandidates, moveCandidate } from "@/lib/hire";
 import { propose, respond } from "@/lib/meetings";
-import { deletePerson, exportPerson, listApplications } from "@/lib/person";
+import { deletePerson, exportPerson, listApplications, setStage } from "@/lib/person";
 import { scanJobs } from "@/lib/scan";
 import { calendar, practice, source, type Meeting, type Mode } from "@/lib/workflow";
 import { preview, submit, withdraw } from "@/lib/apply";
@@ -28,6 +31,18 @@ it("blocks missing and incorrect credentials on scheduled routes", () => {
   expect(authorizedCron(new Request("https://example.invalid/api/scan"))).toBe(false);
   expect(authorizedCron(req(randomUUID()))).toBe(false);
   expect(authorizedCron(req(secret))).toBe(true);
+});
+
+it("extracts a suggested event locally without trusting text or unsafe links", () => {
+  expect(analyzeUpdate("Coding assessment due 2027-02-03 https://test.example/task.")).toEqual({
+    kind: "assessment",
+    link: "https://test.example/task",
+    day: "2027-02-03",
+  });
+  expect(analyzeUpdate("We have received your application").kind).toBe("receipt");
+  expect(analyzeUpdate("Interview invitation").kind).toBe("interview");
+  for (const u of ["http://example.com", "javascript:confirm(0)", "https://x@y.com", "https://127.0.0.1/test"])
+    expect(safeLink(u)).toBe("");
 });
 
 const feed: Company = { name: "Himalayas", domain: "himalayas.app", ats: "himalayas", board: "india" };
@@ -186,6 +201,140 @@ describe.skipIf(!db)("isolated workflows", () => {
     } finally {
       await query("delete from profiles where user_id=any($1)", [users]);
     }
+  });
+  it("respects local weekdays, DST and stale scheduled events", async () => {
+    const p = { zone: "America/New_York", days: [1, 3], time: "09:00", mail: "10:00" };
+    expect(await nextTime(p, new Date("2027-03-14T03:00:00Z"))).toBe("2027-03-15T13:00:00.000Z");
+    const { who, post } = await fixture();
+    await post("Engineer");
+    const { version, config } = await agentInfo(who);
+    for (const plan of [
+      { ...p, days: [] },
+      { ...p, zone: "Bad/Zone" },
+      { ...p, time: "27:00" },
+    ])
+      await expect(configure(who, { ...config, plan, mode: "apply" }, version)).rejects.toThrow();
+    await configure(who, { ...config, mode: "apply", plan: p }, version);
+    const before = (await agentInfo(who)).config;
+    expect(before.plan).toEqual(p);
+    expect(await wakeSearch(before.revision!)).toBe(false);
+    await configure(who, { ...before, mode: "off" }, version);
+    expect(await wakeSearch(before.revision!)).toBe(false);
+    expect(await listApplications(who)).toHaveLength(0);
+  });
+  it("claims concurrent due wakes once, advances after claiming and records a missed slot", async () => {
+    const { who, post } = await fixture();
+    await post("Engineer");
+    const { version, config } = await agentInfo(who);
+    await configure(
+      who,
+      { ...config, mode: "apply", plan: { time: "09:00", mail: "09:30", days: [1, 2, 3, 4, 5], zone: "UTC" } },
+      version,
+    );
+    const { revision } = (await agentInfo(who)).config;
+    await query("update search_agents set next_run=date_trunc('second',now())-interval '1 minute' where user_id=$1", [who]);
+    expect((await Promise.all([wakeSearch(revision!), wakeSearch(revision!)])).sort()).toEqual([false, true]);
+    expect((await agentInfo(who)).runs).toHaveLength(1);
+    expect(await listApplications(who)).toHaveLength(1);
+    expect(Date.parse((await agentInfo(who)).config.next!)).toBeGreaterThan(Date.now());
+    await query("update search_agents set next_run=date_trunc('second',now())-interval '2 hours' where user_id=$1", [who]);
+    expect(await wakeSearch(revision!)).toBe(false);
+    expect((await agentInfo(who)).config.missed).toBeTruthy();
+  });
+  it("redelivers a failed scheduling signal without repeating a claimed application", async () => {
+    const { who, post } = await fixture();
+    await post("Engineer");
+    const { version, config } = await agentInfo(who);
+    await configure(
+      who,
+      { ...config, mode: "apply", plan: { zone: "UTC", time: "09:00", mail: "10:00", days: [1, 2, 3, 4, 5, 6, 7] } },
+      version,
+    );
+    const { revision } = (await agentInfo(who)).config;
+    await query("update search_agents set next_run=date_trunc('second',now())-interval '1 minute' where user_id=$1", [who]);
+    const send = vi.spyOn(queue, "send").mockRejectedValueOnce(new Error("Unavailable")).mockResolvedValue({ messageId: "test" });
+    vi.stubEnv("VERCEL_ENV", "production");
+    try {
+      await expect(wakeSearch(revision!)).rejects.toThrow(/queue/i);
+      await wakeSearch(revision!);
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(send.mock.calls[1][1]).toEqual({ kind: "search", revision });
+      expect((await agentInfo(who)).runs).toHaveLength(1);
+      expect((await exportPerson(who)).deliveries).toHaveLength(1);
+    } finally {
+      send.mockRestore();
+    }
+  });
+  it("keeps private updates when a candidate unsaves a role and removes them on account deletion", async () => {
+    const { who, post } = await fixture();
+    const job = await post("Engineer");
+    await setStage(who, job, "saved");
+    await addUpdate(who, { job, kind: "reply", body: "Follow up", due: null, link: "" });
+    await setStage(who, job, null);
+    expect(await updatesFor(who)).toMatchObject([{ title: "Engineer", body: "Follow up" }]);
+    await deletePerson(who);
+    expect(await updatesFor(who)).toEqual([]);
+  });
+  it("withdrawal waits for an in-flight submission before clearing all shared data", async () => {
+    const { who, post, hr } = await fixture(),
+      job = await post("Engineer");
+    await setStage(who, job, "saved");
+    const view = await preview({ id: who, email: "" }, job);
+    let stop: Promise<void> | undefined;
+    await transaction(async (q) => {
+      await q("select 1 from applications where user_id=$1 and job_id=$2 for update", [who, job]);
+      await submit(q, who, job, view!.shared, {}, "");
+      stop = withdraw(who, job);
+      // Wait until the other transaction is blocked on this connection before committing.
+      const deadline = Date.now() + 2000;
+      while (Date.now() < deadline) {
+        const waiting = await q("select 1 from pg_stat_activity where pg_backend_pid()=any(pg_blocking_pids(pid))");
+        if (waiting.length) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw Error("Withdrawal did not wait");
+    });
+    await stop;
+    expect(await listCandidates((await companyOf(hr))!)).toEqual([]);
+    expect((await listApplications(who))[0].stage).toBe("closed");
+  });
+  it("shares assessments only with the applicant and approved team, and keeps imported notes private", async () => {
+    const { who, post, hr, enable } = await fixture();
+    const outside = randomUUID();
+    const id = await post("Engineer");
+    await enable();
+    await runAgent(who);
+    const company = (await companyOf(hr))!;
+    const [c] = await listCandidates(company);
+    const request = {
+      title: "SQL exercise",
+      link: "https://assessment.example/test",
+      due: new Date(Date.now() + 86400000).toISOString(),
+    };
+    await expect(assignAssessment(outside, c.id, null, request)).rejects.toThrow();
+    await expect(assignAssessment(hr, c.id, null, { ...request, link: "javascript:void(0)" })).rejects.toThrow();
+    await assignAssessment(hr, c.id, null, request);
+    const a = (await listApplications(who))[0].assessment!;
+    expect(a.title).toEqual(request.title);
+    await expect(respondAssessment(outside, a.revision, "done")).rejects.toThrow();
+    await respondAssessment(who, a.revision, "done");
+    await expect(respondAssessment(who, a.revision, "declined")).rejects.toThrow();
+    await moveCandidate(company, c.id, "offer");
+    expect((await listCandidates(company))[0].assessment?.status).toBe("done");
+    const event = { job: id, kind: "assessment" as const, body: "Private assessment", due: request.due, link: request.link };
+    await expect(addUpdate(outside, event)).rejects.toThrow();
+    await addUpdate(who, event);
+    const [u] = await updatesFor(who);
+    expect(await updatesFor(outside)).toEqual([]);
+    expect(JSON.stringify(await listCandidates(company))).not.toContain(event.body);
+    await expect(finishUpdate(outside, u.id, "delete")).rejects.toThrow();
+    await finishUpdate(who, u.id, "done");
+    expect((await updatesFor(who))[0].done).toBe(true);
+    expect((await exportPerson(who)).updates).toHaveLength(1);
+    await finishUpdate(who, u.id, "delete");
+    expect(await updatesFor(who)).toEqual([]);
+    await withdraw(who, id);
+    expect(await query("select 1 from assessments where candidate_id=$1", [c.id])).toEqual([]);
   });
   it("defaults off, claims one concurrent daily run, caps submissions and records a receipt", async () => {
     const { who, post, enable } = await fixture();
