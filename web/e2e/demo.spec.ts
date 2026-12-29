@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { noAxeProblems } from "./axe";
 
 const list = (page: Page) => page.getByRole("region", { name: "Jobs that fit you" });
+
+// Source credits are separate links below the results.
+const jobLinks = (region: Locator) => region.getByRole("listitem").getByRole("link");
 
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (err) => {
@@ -24,7 +27,7 @@ test("the front page shows current jobs and opens interview prep", async ({ page
   const count = await jobs.locator("strong").innerText();
   const available = Number(count.replaceAll(",", ""));
   expect(available).toBeGreaterThan(0);
-  await expect(jobs.getByRole("link")).toHaveCount(Math.min(6, available));
+  await expect(jobLinks(jobs)).toHaveCount(Math.min(6, available));
   await noAxeProblems(page);
 });
 
@@ -38,30 +41,33 @@ test("the front page filters jobs by word, kind of work and country", async ({ p
   try {
     await db.query(
       `insert into jobs(id,ats,board,ats_job_id,company,domain,title,url,apply_url,level,content_hash,countries,roles)
-       select 'lever:' || $1 || ':' || n, 'lever', $1, n, 'Fixture ' || $1, '', title,
+       select source || ':' || $1 || ':' || n, source, $1, n, 'Fixture ' || $1, '', title,
          'https://example.invalid/job','https://example.invalid/apply','mid','sample',array[country],array[role]
        from (values
-         ('1','Housekeeping lead','IN','hospitality'),
-         ('2','Housekeeping software developer','IN','backend'),
-         ('3','Housekeeping supervisor','US','hospitality'),
-         ('4','Kitchen manager','IN','hospitality')
-       ) as listings(n,title,country,role)`,
+         ('1','Housekeeping lead','IN','hospitality','himalayas'),
+         ('2','Housekeeping software developer','IN','backend','lever'),
+         ('3','Housekeeping supervisor','US','hospitality','lever'),
+         ('4','Kitchen manager','IN','hospitality','lever')
+       ) as listings(n,title,country,role,source)`,
       [board],
     );
     await page.goto("/");
     const jobs = page.getByRole("region", { name: "Search open jobs" });
-    const links = jobs.getByRole("link");
+    const links = jobLinks(jobs);
+    const credit = jobs.getByRole("link", { name: "Himalayas", exact: true });
     await jobs.getByLabel("Job title, company or city").fill("housekeeping " + board);
     await expect(links).toHaveCount(2);
     await expect(links.filter({ hasText: "Housekeeping software developer" })).toHaveCount(1);
     await jobs.getByLabel("Kind of work").selectOption("Hotels, shops and food");
     await expect(links).toHaveCount(1);
     await expect(links).toContainText("Housekeeping lead");
+    await expect(credit).toHaveAttribute("href", "https://himalayas.app");
     await jobs.getByLabel("Country you can work in").selectOption("US");
     await expect(links).toContainText("Housekeeping supervisor");
+    await expect(credit).toHaveCount(0);
     await noAxeProblems(page);
   } finally {
-    await db.query("delete from jobs where board = $1 and ats = 'lever'", [board]);
+    await db.query("delete from jobs where board = $1 and ats in ('lever','himalayas')", [board]);
     await db.end();
   }
 });
